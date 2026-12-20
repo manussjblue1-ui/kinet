@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+export const ITEMS_NAV = [
+  {
+    href: "/cotizaciones",
+    etiqueta: "Cotizaciones",
+    icono: (
+      <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M13 3v5h5 M9 13h6 M9 17h6" />
+    ),
+  },
+  {
+    href: "/clientes",
+    etiqueta: "Clientes",
+    icono: (
+      <path d="M17 20a4 4 0 0 0-10 0 M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M19 20a3 3 0 0 0-2.3-3.9 M16.3 4.2a4 4 0 0 1 0 7.6" />
+    ),
+  },
+  {
+    href: "/catalogo",
+    etiqueta: "Catálogo",
+    icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
+  },
+] as const;
+
+function Icono({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-6 w-6 shrink-0"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function useActivo(href: string) {
+  const pathname = usePathname();
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function NavBarraInferior() {
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      aria-label="Navegación principal"
+    >
+      {ITEMS_NAV.map((item) => (
+        <EnlaceInferior key={item.href} href={item.href} etiqueta={item.etiqueta}>
+          <Icono>{item.icono}</Icono>
+        </EnlaceInferior>
+      ))}
+    </nav>
+  );
+}
+
+function EnlaceInferior({ href, etiqueta, children }: { href: string; etiqueta: string; children: ReactNode }) {
+  const activo = useActivo(href);
+  return (
+    <Link
+      href={href}
+      className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium ${
+        activo ? "text-marino" : "text-texto-secundario"
+      }`}
+      aria-current={activo ? "page" : undefined}
+    >
+      {children}
+      {etiqueta}
+    </Link>
+  );
+}
+
+export function NavLateral() {
+  return (
+    <nav className="hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-4 md:flex" aria-label="Navegación principal">
+      {ITEMS_NAV.map((item) => (
+        <EnlaceLateral key={item.href} href={item.href} etiqueta={item.etiqueta}>
+          <Icono>{item.icono}</Icono>
+        </EnlaceLateral>
+      ))}
+    </nav>
+  );
+}
+
+function EnlaceLateral({ href, etiqueta, children }: { href: string; etiqueta: string; children: ReactNode }) {
+  const activo = useActivo(href);
+  return (
+    <Link
+      href={href}
+      className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
+        activo ? "bg-marino text-white" : "text-marino hover:bg-slate-100"
+      }`}
+      aria-current={activo ? "page" : undefined}
+    >
+      {children}
+      {etiqueta}
+    </Link>
+  );
+}

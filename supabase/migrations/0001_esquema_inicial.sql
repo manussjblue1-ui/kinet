@@ -631,9 +631,15 @@ begin
   end loop;
 end $$;
 
--- 8.6 Permisos: nada para usuarios anónimos
+-- 8.6 Permisos: nada para usuarios anónimos; RLS (arriba) filtra fila por fila para
+--     'authenticated', pero antes de eso Postgres exige el permiso base sobre la tabla.
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from public, anon;
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+
 grant execute on function
   public.mi_org(),
   public.es_admin(),

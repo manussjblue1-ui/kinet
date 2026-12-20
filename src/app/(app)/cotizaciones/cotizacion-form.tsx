@@ -1,0 +1,483 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { calcularCotizacion } from "@/lib/calculo/cotizacion";
+import { formatearGs } from "@/lib/calculo/formato";
+import { cotizacionSchema } from "@/lib/validaciones/cotizaciones";
+import type { CatalogoOpcion, ClienteOpcion, ConfiguracionDefecto, FilaItem, UbicacionOpcion } from "./tipos";
+
+let contador = 0;
+function nuevaClave() {
+  contador += 1;
+  return `fila-${Date.now()}-${contador}`;
+}
+
+function filaVacia(): FilaItem {
+  return {
+    clave: nuevaClave(),
+    catalogoItemId: "",
+    descripcion: "",
+    plazoEntrega: "",
+    cantidad: 1,
+    unidad: "u.",
+    precioUnitGs: 0,
+    ivaTipo: "10",
+  };
+}
+
+export interface CotizacionExistente {
+  id: string;
+  clienteId: string;
+  ubicacionId: string;
+  atencion: string;
+  textoIntro: string;
+  descuentoPct: number;
+  descuentoMotivo: string;
+  validezDias: number;
+  condicionPago: string;
+  entrega: string;
+  observaciones: string;
+  items: FilaItem[];
+}
+
+export function CotizacionForm({
+  clientes,
+  ubicaciones,
+  catalogo,
+  config,
+  existente,
+}: {
+  clientes: ClienteOpcion[];
+  ubicaciones: UbicacionOpcion[];
+  catalogo: CatalogoOpcion[];
+  config: ConfiguracionDefecto;
+  existente?: CotizacionExistente;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const [clienteId, setClienteId] = useState(existente?.clienteId ?? "");
+  const [ubicacionId, setUbicacionId] = useState(existente?.ubicacionId ?? "");
+  const [atencion, setAtencion] = useState(existente?.atencion ?? "");
+  const [textoIntro, setTextoIntro] = useState(existente?.textoIntro ?? config.textoIntroDefecto);
+  const [descuentoPct, setDescuentoPct] = useState(existente?.descuentoPct ?? 0);
+  const [descuentoMotivo, setDescuentoMotivo] = useState(existente?.descuentoMotivo ?? "");
+  const [validezDias, setValidezDias] = useState(existente?.validezDias ?? config.validezDiasDefecto);
+  const [condicionPago, setCondicionPago] = useState(existente?.condicionPago ?? config.condicionPagoDefecto);
+  const [entrega, setEntrega] = useState(existente?.entrega ?? config.entregaDefecto);
+  const [observaciones, setObservaciones] = useState(existente?.observaciones ?? "");
+  const [items, setItems] = useState<FilaItem[]>(existente?.items ?? [filaVacia()]);
+
+  const ubicacionesDelCliente = useMemo(
+    () => ubicaciones.filter((u) => u.clienteId === clienteId),
+    [ubicaciones, clienteId],
+  );
+
+  const resultado = useMemo(
+    () =>
+      calcularCotizacion(
+        items.map((i) => ({ cantidad: i.cantidad, precioUnitGs: i.precioUnitGs, ivaTipo: i.ivaTipo })),
+        { preciosIncluyenIva: config.preciosIncluyenIva, descuentoPct, redondeoGs: config.redondeoGs },
+      ),
+    [items, descuentoPct, config],
+  );
+
+  function actualizarFila(clave: string, cambios: Partial<FilaItem>) {
+    setItems((prev) => prev.map((f) => (f.clave === clave ? { ...f, ...cambios } : f)));
+  }
+
+  function seleccionarCatalogo(clave: string, catalogoItemId: string) {
+    const item = catalogo.find((c) => c.id === catalogoItemId);
+    if (!item) {
+      actualizarFila(clave, { catalogoItemId: "" });
+      return;
+    }
+    actualizarFila(clave, {
+      catalogoItemId,
+      descripcion: item.nombre,
+      plazoEntrega: item.plazoDefault ?? "",
+      precioUnitGs: item.precioGs,
+      ivaTipo: item.ivaTipo,
+    });
+  }
+
+  function quitarFila(clave: string) {
+    setItems((prev) => (prev.length > 1 ? prev.filter((f) => f.clave !== clave) : prev));
+  }
+
+  async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setError(null);
+
+    const parseo = cotizacionSchema.safeParse({
+      clienteId,
+      ubicacionId: ubicacionId || undefined,
+      atencion,
+      textoIntro,
+      descuentoPct,
+      descuentoMotivo,
+      validezDias,
+      condicionPago,
+      entrega,
+      observaciones: observaciones.split("\n").map((v) => v.trim()).filter(Boolean),
+      items: items.map((i, indice) => ({
+        catalogoItemId: i.catalogoItemId || undefined,
+        orden: indice,
+        descripcion: i.descripcion,
+        plazoEntrega: i.plazoEntrega,
+        cantidad: i.cantidad,
+        unidad: i.unidad,
+        precioUnitGs: i.precioUnitGs,
+        ivaTipo: i.ivaTipo,
+      })),
+    });
+
+    if (!parseo.success) {
+      setError(parseo.error.issues[0]?.message ?? "Revisá los datos del formulario");
+      return;
+    }
+
+    setEnviando(true);
+    const supabase = createClient();
+    const datosItems = parseo.data.items.map((i) => ({
+      catalogo_item_id: i.catalogoItemId ?? null,
+      orden: i.orden,
+      descripcion: i.descripcion,
+      plazo_entrega: i.plazoEntrega || null,
+      cantidad: i.cantidad,
+      unidad: i.unidad,
+      precio_unit_gs: i.precioUnitGs,
+      iva_tipo: i.ivaTipo,
+    }));
+
+    if (existente) {
+      const { error: errorCab } = await supabase
+        .from("cotizaciones")
+        .update({
+          cliente_id: parseo.data.clienteId,
+          ubicacion_id: parseo.data.ubicacionId ?? null,
+          atencion: parseo.data.atencion || null,
+          texto_intro: parseo.data.textoIntro || null,
+          descuento_pct: parseo.data.descuentoPct,
+          descuento_motivo: parseo.data.descuentoMotivo || null,
+          validez_dias: parseo.data.validezDias,
+          condicion_pago: parseo.data.condicionPago,
+          entrega: parseo.data.entrega,
+          observaciones: parseo.data.observaciones,
+        })
+        .eq("id", existente.id);
+
+      if (errorCab) {
+        setEnviando(false);
+        setError("No se pudo guardar la cotización");
+        return;
+      }
+
+      await supabase.from("cotizacion_items").delete().eq("cotizacion_id", existente.id);
+      const { error: errorItems } = await supabase
+        .from("cotizacion_items")
+        .insert(datosItems.map((f) => ({ ...f, cotizacion_id: existente.id })));
+
+      setEnviando(false);
+      if (errorItems) {
+        setError("Se guardaron los datos pero no los ítems; volvé a intentar");
+        return;
+      }
+
+      router.refresh();
+      return;
+    }
+
+    const { data: cotizacion, error: errorCab } = await supabase
+      .from("cotizaciones")
+      .insert({
+        cliente_id: parseo.data.clienteId,
+        ubicacion_id: parseo.data.ubicacionId ?? null,
+        atencion: parseo.data.atencion || null,
+        texto_intro: parseo.data.textoIntro || null,
+        descuento_pct: parseo.data.descuentoPct,
+        descuento_motivo: parseo.data.descuentoMotivo || null,
+        validez_dias: parseo.data.validezDias,
+        condicion_pago: parseo.data.condicionPago,
+        entrega: parseo.data.entrega,
+        observaciones: parseo.data.observaciones,
+      })
+      .select("id")
+      .single();
+
+    if (errorCab || !cotizacion) {
+      setEnviando(false);
+      setError("No se pudo crear la cotización");
+      return;
+    }
+
+    const { error: errorItems } = await supabase
+      .from("cotizacion_items")
+      .insert(datosItems.map((f) => ({ ...f, cotizacion_id: cotizacion.id })));
+
+    setEnviando(false);
+    if (errorItems) {
+      setError("Se creó la cotización pero no se pudieron guardar los ítems; abrila y agregalos de nuevo");
+      router.push(`/cotizaciones/${cotizacion.id}`);
+      return;
+    }
+
+    router.push(`/cotizaciones/${cotizacion.id}`);
+  }
+
+  return (
+    <form onSubmit={manejarEnvio} className="space-y-6">
+      <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Cliente">
+            <select
+              required
+              value={clienteId}
+              onChange={(e) => {
+                setClienteId(e.target.value);
+                setUbicacionId("");
+              }}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            >
+              <option value="" disabled>
+                Seleccioná un cliente
+              </option>
+              {clientes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </Campo>
+
+          <Campo etiqueta="Ubicación (opcional)">
+            <select
+              value={ubicacionId}
+              onChange={(e) => setUbicacionId(e.target.value)}
+              disabled={!clienteId}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base disabled:bg-slate-50"
+            >
+              <option value="">Sin especificar</option>
+              {ubicacionesDelCliente.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nombre || u.direccion || "Ubicación"}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        </div>
+
+        <Campo etiqueta="Atención a">
+          <input
+            value={atencion}
+            onChange={(e) => setAtencion(e.target.value)}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
+        </Campo>
+
+        <Campo etiqueta="Texto introductorio">
+          <textarea
+            value={textoIntro}
+            onChange={(e) => setTextoIntro(e.target.value)}
+            rows={3}
+            className="w-full rounded-lg border border-slate-200 p-3 text-base"
+          />
+        </Campo>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold text-marino">Ítems</h2>
+        {items.map((fila) => (
+          <div key={fila.clave} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+            <div className="flex gap-2">
+              <select
+                value={fila.catalogoItemId}
+                onChange={(e) => seleccionarCatalogo(fila.clave, e.target.value)}
+                className="h-11 flex-1 rounded-lg border border-slate-200 px-3 text-base"
+              >
+                <option value="">Ítem manual...</option>
+                {catalogo.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                    {c.precioGs ? ` · ${formatearGs(c.precioGs)}` : ""}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => quitarFila(fila.clave)}
+                disabled={items.length <= 1}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-30"
+                aria-label="Quitar ítem"
+              >
+                ✕
+              </button>
+            </div>
+
+            <input
+              value={fila.descripcion}
+              onChange={(e) => actualizarFila(fila.clave, { descripcion: e.target.value })}
+              placeholder="Descripción"
+              required
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+
+            <input
+              value={fila.plazoEntrega}
+              onChange={(e) => actualizarFila(fila.clave, { plazoEntrega: e.target.value })}
+              placeholder="Plazo de entrega"
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={fila.cantidad}
+                onChange={(e) => actualizarFila(fila.clave, { cantidad: Number(e.target.value) })}
+                placeholder="Cantidad"
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+              />
+              <input
+                value={fila.unidad}
+                onChange={(e) => actualizarFila(fila.clave, { unidad: e.target.value })}
+                placeholder="Unidad"
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+              />
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={fila.precioUnitGs}
+                onChange={(e) => actualizarFila(fila.clave, { precioUnitGs: Number(e.target.value) })}
+                placeholder="Precio unit."
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+              />
+              <select
+                value={fila.ivaTipo}
+                onChange={(e) => actualizarFila(fila.clave, { ivaTipo: e.target.value as FilaItem["ivaTipo"] })}
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+              >
+                <option value="10">IVA 10%</option>
+                <option value="5">IVA 5%</option>
+                <option value="exento">Exento</option>
+              </select>
+            </div>
+          </div>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => setItems((prev) => [...prev, filaVacia()])}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed border-marino/40 text-sm font-medium text-marino hover:bg-white"
+        >
+          + Agregar ítem
+        </button>
+      </section>
+
+      <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Descuento (%)">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={descuentoPct}
+              onChange={(e) => setDescuentoPct(Number(e.target.value))}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+          </Campo>
+          <Campo etiqueta="Motivo del descuento">
+            <input
+              value={descuentoMotivo}
+              onChange={(e) => setDescuentoMotivo(e.target.value)}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+          </Campo>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Campo etiqueta="Validez (días)">
+            <input
+              type="number"
+              min="1"
+              value={validezDias}
+              onChange={(e) => setValidezDias(Number(e.target.value))}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+          </Campo>
+          <Campo etiqueta="Condición de pago">
+            <input
+              value={condicionPago}
+              onChange={(e) => setCondicionPago(e.target.value)}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+          </Campo>
+          <Campo etiqueta="Entrega">
+            <input
+              value={entrega}
+              onChange={(e) => setEntrega(e.target.value)}
+              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+            />
+          </Campo>
+        </div>
+
+        <Campo etiqueta="Observaciones (una por línea)">
+          <textarea
+            value={observaciones}
+            onChange={(e) => setObservaciones(e.target.value)}
+            rows={3}
+            className="w-full rounded-lg border border-slate-200 p-3 text-base"
+          />
+        </Campo>
+      </section>
+
+      <section className="space-y-1 rounded-xl bg-marino p-4 text-white">
+        <Linea etiqueta="Subtotal" valor={resultado.subtotalGs} />
+        {resultado.descuentoGs > 0 && <Linea etiqueta="Descuento" valor={-resultado.descuentoGs} />}
+        <Linea etiqueta={config.preciosIncluyenIva ? "IVA contenido" : "IVA"} valor={resultado.ivaGs} />
+        <div className="mt-2 flex items-center justify-between border-t border-white/20 pt-2 text-lg font-bold">
+          <span>Total</span>
+          <span>{formatearGs(resultado.totalGs)}</span>
+        </div>
+      </section>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={enviando}
+        className="h-11 w-full rounded-lg bg-marino font-semibold text-white disabled:opacity-60 sm:w-auto sm:px-8"
+      >
+        {enviando ? "Guardando..." : existente ? "Guardar cambios" : "Crear cotización"}
+      </button>
+    </form>
+  );
+}
+
+function Linea({ etiqueta, valor }: { etiqueta: string; valor: number }) {
+  return (
+    <div className="flex items-center justify-between text-sm text-white/90">
+      <span>{etiqueta}</span>
+      <span>{formatearGs(valor)}</span>
+    </div>
+  );
+}
+
+function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-marino">{etiqueta}</label>
+      {children}
+    </div>
+  );
+}

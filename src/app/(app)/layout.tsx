@@ -1,0 +1,31 @@
+import { obtenerPerfilActual } from "@/lib/auth";
+import { NavBarraInferior, NavLateral } from "@/components/nav-links";
+import { BotonSalir } from "@/components/boton-salir";
+
+export default async function LayoutApp({ children }: { children: React.ReactNode }) {
+  const perfil = await obtenerPerfilActual();
+
+  return (
+    <div className="flex min-h-screen flex-1">
+      <NavLateral />
+
+      <div className="flex min-h-screen flex-1 flex-col">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6">
+          <span className="text-lg font-bold text-marino">KINET EAS</span>
+          <div className="flex items-center gap-3">
+            {perfil && (
+              <span className="hidden text-sm text-texto-secundario sm:inline">
+                {perfil.nombre} · {perfil.rol === "admin" ? "Administrador" : "Operador"}
+              </span>
+            )}
+            <BotonSalir />
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-6">{children}</main>
+      </div>
+
+      <NavBarraInferior />
+    </div>
+  );
+}

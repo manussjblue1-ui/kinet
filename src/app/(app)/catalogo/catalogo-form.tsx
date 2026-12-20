@@ -1,0 +1,214 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { catalogoItemSchema } from "@/lib/validaciones/catalogo";
+
+interface ValoresIniciales {
+  tipo: "servicio" | "mano_obra" | "repuesto";
+  nombre: string;
+  descripcion: string;
+  kva: number | null;
+  precioGs: number;
+  ivaTipo: "10" | "5" | "exento";
+  observacionesDefault: string[];
+  plazoDefault: string;
+  activo: boolean;
+}
+
+function leerFormulario(formData: FormData) {
+  const observaciones = String(formData.get("observaciones") ?? "")
+    .split("\n")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const kvaRaw = formData.get("kva");
+
+  return catalogoItemSchema.safeParse({
+    tipo: formData.get("tipo"),
+    nombre: formData.get("nombre"),
+    descripcion: formData.get("descripcion") ?? "",
+    kva: kvaRaw ? Number(kvaRaw) : undefined,
+    precioGs: Number(formData.get("precioGs") ?? 0),
+    ivaTipo: formData.get("ivaTipo"),
+    observacionesDefault: observaciones,
+    plazoDefault: formData.get("plazoDefault") ?? "",
+    activo: formData.get("activo") === "on",
+  });
+}
+
+export function CatalogoForm({
+  idParaEditar,
+  valores,
+  textoBoton,
+}: {
+  idParaEditar?: string;
+  valores?: Partial<ValoresIniciales>;
+  textoBoton: string;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setError(null);
+
+    const parseo = leerFormulario(new FormData(evento.currentTarget));
+    if (!parseo.success) {
+      setError(parseo.error.issues[0]?.message ?? "Datos inválidos");
+      return;
+    }
+
+    setEnviando(true);
+    const supabase = createClient();
+    const fila = {
+      tipo: parseo.data.tipo,
+      nombre: parseo.data.nombre,
+      descripcion: parseo.data.descripcion || null,
+      kva: parseo.data.kva ?? null,
+      precio_gs: parseo.data.precioGs,
+      iva_tipo: parseo.data.ivaTipo,
+      observaciones_default: parseo.data.observacionesDefault,
+      plazo_default: parseo.data.plazoDefault || null,
+      activo: parseo.data.activo,
+    };
+
+    const { error: errorDb } = idParaEditar
+      ? await supabase.from("catalogo_items").update(fila).eq("id", idParaEditar)
+      : await supabase.from("catalogo_items").insert(fila);
+
+    setEnviando(false);
+    if (errorDb) {
+      setError("No se pudo guardar el ítem");
+      return;
+    }
+
+    router.push("/catalogo");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={manejarEnvio} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo etiqueta="Tipo">
+          <select
+            name="tipo"
+            defaultValue={valores?.tipo ?? "servicio"}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          >
+            <option value="servicio">Servicio</option>
+            <option value="mano_obra">Mano de obra</option>
+            <option value="repuesto">Repuesto</option>
+          </select>
+        </Campo>
+
+        <Campo etiqueta="kVA (opcional)">
+          <input
+            name="kva"
+            type="number"
+            step="0.1"
+            min="0"
+            defaultValue={valores?.kva ?? ""}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
+        </Campo>
+      </div>
+
+      <Campo etiqueta="Nombre">
+        <input
+          name="nombre"
+          required
+          defaultValue={valores?.nombre}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
+      </Campo>
+
+      <Campo etiqueta="Descripción">
+        <textarea
+          name="descripcion"
+          rows={2}
+          defaultValue={valores?.descripcion}
+          className="w-full rounded-lg border border-slate-200 p-3 text-base"
+        />
+      </Campo>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo etiqueta="Precio (Gs.)">
+          <input
+            name="precioGs"
+            type="number"
+            min="0"
+            step="1"
+            required
+            defaultValue={valores?.precioGs}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
+        </Campo>
+
+        <Campo etiqueta="IVA">
+          <select
+            name="ivaTipo"
+            defaultValue={valores?.ivaTipo ?? "10"}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          >
+            <option value="10">10%</option>
+            <option value="5">5%</option>
+            <option value="exento">Exento</option>
+          </select>
+        </Campo>
+      </div>
+
+      <Campo etiqueta="Observaciones por defecto (una por línea)">
+        <textarea
+          name="observaciones"
+          rows={4}
+          defaultValue={valores?.observacionesDefault?.join("\n")}
+          className="w-full rounded-lg border border-slate-200 p-3 text-base"
+        />
+      </Campo>
+
+      <Campo etiqueta="Plazo de entrega por defecto">
+        <input
+          name="plazoDefault"
+          defaultValue={valores?.plazoDefault}
+          placeholder="A coordinar"
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
+      </Campo>
+
+      <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-marino">
+        <input
+          type="checkbox"
+          name="activo"
+          defaultChecked={valores?.activo ?? true}
+          className="h-5 w-5 rounded border-slate-300"
+        />
+        Activo (visible al armar cotizaciones)
+      </label>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={enviando}
+        className="h-11 w-full rounded-lg bg-marino font-semibold text-white disabled:opacity-60 sm:w-auto sm:px-8"
+      >
+        {enviando ? "Guardando..." : textoBoton}
+      </button>
+    </form>
+  );
+}
+
+function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-marino">{etiqueta}</label>
+      {children}
+    </div>
+  );
+}

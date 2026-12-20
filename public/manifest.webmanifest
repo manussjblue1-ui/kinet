@@ -1,0 +1,19 @@
+{
+  "name": "KINET EAS",
+  "short_name": "KINET",
+  "description": "Gestión de clientes, catálogo y cotizaciones de KINET EAS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#162b5a",
+  "lang": "es-PY",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
