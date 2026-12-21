@@ -5,6 +5,7 @@ import { formatearGs } from "@/lib/calculo/formato";
 import { CotizacionForm } from "../cotizacion-form";
 import { EstadoControls } from "./estado-controls";
 import { BotonPdf } from "./boton-pdf";
+import { BotonVolver } from "@/components/boton-volver";
 
 const ETIQUETA_ESTADO = {
   borrador: "Borrador",
@@ -166,13 +167,16 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
 
 function Encabezado({ codigo, estado, id }: { codigo: string; estado: keyof typeof ETIQUETA_ESTADO; id: string }) {
   return (
-    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <h1 className="text-xl font-bold text-marino">{codigo}</h1>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-          {ETIQUETA_ESTADO[estado]}
-        </span>
-        {estado === "borrador" && <EstadoControls id={id} estado={estado} />}
+    <div className="mb-4">
+      <BotonVolver href="/cotizaciones" />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-bold text-marino">{codigo}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+            {ETIQUETA_ESTADO[estado]}
+          </span>
+          {estado === "borrador" && <EstadoControls id={id} estado={estado} />}
+        </div>
       </div>
     </div>
   );

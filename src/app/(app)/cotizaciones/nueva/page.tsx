@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { CotizacionForm } from "../cotizacion-form";
+import { BotonVolver } from "@/components/boton-volver";
 
 export default async function PaginaNuevaCotizacion() {
   const perfil = await obtenerPerfilActual();
@@ -26,6 +27,7 @@ export default async function PaginaNuevaCotizacion() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 md:p-6">
+      <BotonVolver href="/cotizaciones" />
       <h1 className="mb-4 text-xl font-bold text-marino">Nueva cotización</h1>
       <CotizacionForm
         clientes={clientes ?? []}

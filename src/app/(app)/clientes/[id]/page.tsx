@@ -7,6 +7,7 @@ import { BotonQuitarUbicacion } from "./boton-quitar-ubicacion";
 import { EquiposSection } from "./equipos-section";
 import { ServiciosSection } from "./servicios-section";
 import type { FotoServicio } from "./fotos-servicio";
+import { BotonVolver } from "@/components/boton-volver";
 
 export default async function PaginaEditarCliente({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -75,6 +76,7 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 p-4 md:p-6">
+      <BotonVolver href="/clientes" />
       <div>
         <h1 className="mb-4 text-xl font-bold text-marino">{cliente.nombre}</h1>
         <ClienteForm
