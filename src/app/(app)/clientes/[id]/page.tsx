@@ -25,7 +25,7 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
 
   const idsUbicacion = (ubicaciones ?? []).map((u) => u.id);
 
-  const [{ data: equipos }, { data: servicios }] = await Promise.all([
+  const [{ data: equipos }, { data: servicios }, { data: categorias }] = await Promise.all([
     idsUbicacion.length > 0
       ? supabase
           .from("equipos")
@@ -39,6 +39,7 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
       .select("id, tipo, estado, fecha, descripcion, es_reclamo, equipo_id, ubicacion_id")
       .eq("cliente_id", id)
       .order("fecha", { ascending: false }),
+    supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
   ]);
 
   const esAdmin = perfil?.rol === "admin";
@@ -117,6 +118,7 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
         ubicaciones={opcionesUbicacion}
         equipos={opcionesEquipo}
         servicios={servicios ?? []}
+        categorias={categorias ?? []}
       />
     </div>
   );

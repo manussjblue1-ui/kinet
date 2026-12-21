@@ -4,10 +4,11 @@ import { BotonSalir } from "@/components/boton-salir";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const perfil = await obtenerPerfilActual();
+  const esAdmin = perfil?.rol === "admin";
 
   return (
     <div className="flex min-h-screen flex-1">
-      <NavLateral />
+      <NavLateral esAdmin={esAdmin} />
 
       <div className="flex min-h-screen flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6">
@@ -25,7 +26,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         <main className="flex-1 overflow-y-auto pb-20 md:pb-6">{children}</main>
       </div>
 
-      <NavBarraInferior />
+      <NavBarraInferior esAdmin={esAdmin} />
     </div>
   );
 }

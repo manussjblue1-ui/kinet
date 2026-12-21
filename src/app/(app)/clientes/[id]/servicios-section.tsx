@@ -4,6 +4,8 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { servicioSchema } from "@/lib/validaciones/servicios";
+import { FormCobro } from "@/components/finanzas/form-cobro";
+import { FormEgreso, type CategoriaEgresoOpcion } from "@/components/finanzas/form-egreso";
 
 export interface ServicioFila {
   id: string;
@@ -54,11 +56,13 @@ export function ServiciosSection({
   ubicaciones,
   equipos,
   servicios,
+  categorias,
 }: {
   clienteId: string;
   ubicaciones: UbicacionOpcionServicio[];
   equipos: EquipoOpcion[];
   servicios: ServicioFila[];
+  categorias: CategoriaEgresoOpcion[];
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -66,6 +70,7 @@ export function ServiciosSection({
   const [ubicacionId, setUbicacionId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [accionAbierta, setAccionAbierta] = useState<{ servicioId: string; tipo: "cobro" | "gasto" } | null>(null);
 
   const equiposDeLaUbicacion = useMemo(
     () => equipos.filter((e) => !ubicacionId || e.ubicacionId === ubicacionId),
@@ -140,6 +145,33 @@ export function ServiciosSection({
                 {s.ubicacion_id && mapaUbicaciones.has(s.ubicacion_id) ? ` · ${mapaUbicaciones.get(s.ubicacion_id)}` : ""}
               </p>
               {s.descripcion && <p className="mt-1 text-sm text-marino">{s.descripcion}</p>}
+
+              {accionAbierta?.servicioId === s.id ? (
+                <div className="mt-2">
+                  {accionAbierta.tipo === "cobro" ? (
+                    <FormCobro servicioId={s.id} onListo={() => setAccionAbierta(null)} />
+                  ) : (
+                    <FormEgreso servicioId={s.id} categorias={categorias} onListo={() => setAccionAbierta(null)} />
+                  )}
+                </div>
+              ) : (
+                <div className="mt-2 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setAccionAbierta({ servicioId: s.id, tipo: "cobro" })}
+                    className="text-xs font-medium text-marino hover:underline"
+                  >
+                    + Registrar cobro
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAccionAbierta({ servicioId: s.id, tipo: "gasto" })}
+                    className="text-xs font-medium text-marino hover:underline"
+                  >
+                    + Registrar gasto
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

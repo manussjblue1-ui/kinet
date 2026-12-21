@@ -12,6 +12,7 @@ type EstadoCotizacion = "borrador" | "enviada" | "aceptada" | "rechazada";
 type TipoCatalogoItem = "servicio" | "mano_obra" | "repuesto";
 type TipoServicio = "instalacion" | "mantenimiento" | "reparacion" | "diagnostico" | "otro";
 type EstadoServicio = "pendiente" | "en_curso" | "completado" | "cancelado";
+type TipoEgreso = "material" | "operativo";
 
 export type Database = {
   public: {
@@ -199,6 +200,53 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["servicios"]["Row"]>;
         Relationships: [];
       };
+      categorias_egreso: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          tipo: TipoEgreso;
+          nombre: string;
+          activo: boolean;
+        };
+        Insert: Partial<Database["public"]["Tables"]["categorias_egreso"]["Row"]> & { tipo: TipoEgreso; nombre: string };
+        Update: Partial<Database["public"]["Tables"]["categorias_egreso"]["Row"]>;
+        Relationships: [];
+      };
+      cobros: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          servicio_id: string;
+          fecha: string;
+          monto_gs: number;
+          medio: string | null;
+          nro_factura: string | null;
+          creado_por: string | null;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["cobros"]["Row"]> & { servicio_id: string; monto_gs: number };
+        Update: Partial<Database["public"]["Tables"]["cobros"]["Row"]>;
+        Relationships: [];
+      };
+      egresos: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          servicio_id: string | null;
+          tipo: TipoEgreso;
+          categoria_id: string | null;
+          descripcion: string | null;
+          monto_gs: number;
+          fecha: string;
+          proveedor: string | null;
+          nro_factura: string | null;
+          creado_por: string | null;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["egresos"]["Row"]> & { tipo: TipoEgreso; monto_gs: number };
+        Update: Partial<Database["public"]["Tables"]["egresos"]["Row"]>;
+        Relationships: [];
+      };
       cotizacion_items: {
         Row: {
           id: string;
@@ -227,6 +275,14 @@ export type Database = {
     Functions: {
       recalcular_cotizacion: { Args: { p_id: string }; Returns: void };
       cliente_es_nuevo: { Args: { p_cliente: string }; Returns: boolean };
+      resumen_finanzas: {
+        Args: { p_desde: string; p_hasta: string };
+        Returns: { cobrado: number; inversion: number; gastos: number; ganancia: number; cant_servicios: number }[];
+      };
+      finanzas_por_periodo: {
+        Args: { p_granularidad: "day" | "week" | "month"; p_desde: string; p_hasta: string };
+        Returns: { periodo: string; cobrado: number; inversion: number; gastos: number; ganancia: number }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

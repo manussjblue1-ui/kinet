@@ -107,10 +107,13 @@ src/
     login/                      Login (Supabase Auth, sin registro público)
     (app)/                      Rutas autenticadas (nav inferior / sidebar)
       catalogo/                 Catálogo: lista, alta y edición (solo admin)
-      clientes/                 Clientes + ubicaciones
+      clientes/                 Clientes, ubicaciones (con mapa Leaflet), equipos y servicios
       cotizaciones/             Cotizaciones: lista, alta, edición, cambio de estado
+      egresos/                  Gastos generales del taller (material/operativo)
     api/cotizaciones/[id]/pdf/  Route handler: genera el PDF y lo sube a Storage
-  components/                   Nav, botón de salir, registro del service worker
+  components/
+    mapa/                       Selector de ubicación con Leaflet + OpenStreetMap
+    finanzas/                   Formularios de cobro y gasto (inserción "a ciegas" para operador)
   lib/
     calculo/                    Funciones puras: totales, redondeo, monto en letras (con tests)
     validaciones/                Esquemas zod por entidad
@@ -125,12 +128,14 @@ public/
 
 ## Qué quedó pendiente (Fase 2 y siguientes)
 
-El esquema ya deja preparadas las tablas de `equipos`, `servicios`, `cobros`, `categorias_egreso`,
-`egresos` y `archivos` con su RLS, pero **sin pantallas todavía**. Quedan para las próximas fases:
+Ya construidas: mapa de ubicaciones (Leaflet + OpenStreetMap), equipos por ubicación, historial de
+servicios por cliente, y cobros/egresos (el operador carga sin poder leer, el admin ve el historial
+y los totales — así lo exige la RLS).
 
-- Pantallas de servicios (instalación, mantenimiento, reparación), cobros y egresos.
-- Carga de fotos por servicio (bucket `servicios`, máximo 6 por servicio).
-- Dashboard de finanzas con Recharts (`resumen_finanzas`, `finanzas_por_periodo` ya existen en SQL).
-- Mapa con Leaflet + OpenStreetMap para las ubicaciones de clientes.
-- Recordatorios de próximo mantenimiento (`equipos.proximo_mantenimiento`).
-- Subida del logo de la empresa y datos del firmante (bucket `empresa`, pantalla de configuración).
+Falta para cerrar Fase 2:
+
+- **Dashboard de finanzas** con Recharts (`resumen_finanzas`, `finanzas_por_periodo` ya existen en SQL).
+- **Carga de fotos por servicio** (bucket `servicios`, máximo 6 por servicio).
+- **Recordatorios de próximo mantenimiento** (`equipos.proximo_mantenimiento`).
+- **Configuración de la empresa**: subir logo y datos del firmante (bucket `empresa`), hoy
+  hardcodeados en el seed — el PDF ya los lee desde `organizaciones`, solo falta la pantalla.

@@ -24,6 +24,17 @@ export const ITEMS_NAV = [
     etiqueta: "Catálogo",
     icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
   },
+  {
+    href: "/egresos",
+    etiqueta: "Egresos",
+    icono: <path d="M12 2v20 M17 7a5 5 0 0 0-5-2c-2.5 0-5 1.2-5 3.5S9.5 12 12 12s5 1.2 5 3.5-2.5 3.5-5 3.5a5 5 0 0 1-5-2" />,
+  },
+  {
+    href: "/finanzas",
+    etiqueta: "Finanzas",
+    icono: <path d="M4 19h16 M8 19v-6 M13 19v-10 M18 19v-4" />,
+    soloAdmin: true,
+  },
 ] as const;
 
 function Icono({ children }: { children: ReactNode }) {
@@ -48,14 +59,15 @@ function useActivo(href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavBarraInferior() {
+export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
+  const items = ITEMS_NAV.filter((item) => esAdmin || !("soloAdmin" in item && item.soloAdmin));
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Navegación principal"
     >
-      {ITEMS_NAV.map((item) => (
+      {items.map((item) => (
         <EnlaceInferior key={item.href} href={item.href} etiqueta={item.etiqueta}>
           <Icono>{item.icono}</Icono>
         </EnlaceInferior>
@@ -80,10 +92,11 @@ function EnlaceInferior({ href, etiqueta, children }: { href: string; etiqueta: 
   );
 }
 
-export function NavLateral() {
+export function NavLateral({ esAdmin }: { esAdmin: boolean }) {
+  const items = ITEMS_NAV.filter((item) => esAdmin || !("soloAdmin" in item && item.soloAdmin));
   return (
     <nav className="hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-4 md:flex" aria-label="Navegación principal">
-      {ITEMS_NAV.map((item) => (
+      {items.map((item) => (
         <EnlaceLateral key={item.href} href={item.href} etiqueta={item.etiqueta}>
           <Icono>{item.icono}</Icono>
         </EnlaceLateral>
