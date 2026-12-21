@@ -59,8 +59,8 @@ export function FotosServicio({
 
       const { data: firmada } = await supabase.storage.from("servicios").createSignedUrl(ruta, 3600);
       setFotos((prev) => [...prev, { id: fila.id, path: ruta, url: firmada?.signedUrl ?? "" }]);
-    } catch {
-      setError("No se pudo subir la foto");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo subir la foto");
     } finally {
       setSubiendo(false);
     }

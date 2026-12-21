@@ -7,18 +7,36 @@ export interface ImagenComprimida {
   extension: "webp" | "jpeg";
 }
 
-async function cargarImagen(archivo: File): Promise<ImageBitmap> {
-  return createImageBitmap(archivo);
+/**
+ * Carga el archivo como <img> (no con createImageBitmap): en Safari/iOS las fotos salen en
+ * HEIC por defecto, y createImageBitmap no sabe decodificarlo en la mayoría de navegadores.
+ * Un <img> sí, porque usa el decodificador de imágenes del sistema operativo.
+ */
+async function cargarImagen(archivo: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const imagen = new Image();
+    imagen.src = url;
+    await new Promise<void>((resolve, reject) => {
+      imagen.onload = () => resolve();
+      imagen.onerror = () => reject(new Error("No se pudo leer esta imagen"));
+    });
+    return imagen;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
-function dibujarEnCanvas(bitmap: ImageBitmap, ladoMaximo: number): HTMLCanvasElement {
-  const escala = Math.min(1, ladoMaximo / Math.max(bitmap.width, bitmap.height));
+function dibujarEnCanvas(imagen: HTMLImageElement, ladoMaximo: number): HTMLCanvasElement {
+  const anchoOriginal = imagen.naturalWidth;
+  const altoOriginal = imagen.naturalHeight;
+  const escala = Math.min(1, ladoMaximo / Math.max(anchoOriginal, altoOriginal));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * escala);
-  canvas.height = Math.round(bitmap.height * escala);
+  canvas.width = Math.round(anchoOriginal * escala);
+  canvas.height = Math.round(altoOriginal * escala);
   const contexto = canvas.getContext("2d");
   if (!contexto) throw new Error("No se pudo preparar el lienzo para comprimir la imagen");
-  contexto.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
