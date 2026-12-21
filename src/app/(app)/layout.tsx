@@ -1,6 +1,6 @@
 import { obtenerPerfilActual } from "@/lib/auth";
 import { NavBarraInferior, NavLateral } from "@/components/nav-links";
-import { BotonSalir } from "@/components/boton-salir";
+import { MenuCuenta } from "@/components/menu-cuenta";
 import { BotonNotificaciones } from "@/components/boton-notificaciones";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
@@ -15,13 +15,8 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 bg-white px-4 py-2 md:px-6">
           <span className="shrink-0 text-lg font-bold text-marino">KINET EAS</span>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {perfil && (
-              <span className="hidden truncate text-sm text-texto-secundario sm:inline">
-                {perfil.nombre} · {perfil.rol === "admin" ? "Administrador" : "Operador"}
-              </span>
-            )}
             <BotonNotificaciones />
-            <BotonSalir />
+            {perfil && <MenuCuenta nombre={perfil.nombre} rol={perfil.rol} />}
           </div>
         </header>
 

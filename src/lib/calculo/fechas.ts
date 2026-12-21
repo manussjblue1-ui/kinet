@@ -38,6 +38,41 @@ export function restarDias(fechaIso: string, cantidad: number): string {
   return aIso(fecha);
 }
 
+export function sumarDias(fechaIso: string, cantidad: number): string {
+  return restarDias(fechaIso, -cantidad);
+}
+
+export function sumarMeses(fechaIso: string, cantidad: number): string {
+  return inicioMesesAtras(fechaIso, -cantidad);
+}
+
+/** Último día del mes que contiene fechaIso. */
+export function finDeMes(fechaIso: string): string {
+  const fecha = aFecha(fechaIso);
+  fecha.setMonth(fecha.getMonth() + 1, 0);
+  return aIso(fecha);
+}
+
+/** Rango lunes-a-domingo que cubre por completo el mes de fechaIso, para una grilla de calendario. */
+export function rangoGrillaMes(fechaIso: string): { desde: string; hasta: string } {
+  return {
+    desde: inicioSemana(inicioMes(fechaIso)),
+    hasta: sumarDias(inicioSemana(finDeMes(fechaIso)), 6),
+  };
+}
+
+/** Lista de fechas ISO entre desde y hasta, ambos incluidos. */
+export function diasEntre(desdeIso: string, hastaIso: string): string[] {
+  const dias: string[] = [];
+  let actual = aFecha(desdeIso);
+  const limite = aFecha(hastaIso);
+  while (actual <= limite) {
+    dias.push(aIso(actual));
+    actual = new Date(actual.getFullYear(), actual.getMonth(), actual.getDate() + 1);
+  }
+  return dias;
+}
+
 /** Primer día del mes, cantidad de meses atrás (para armar rangos de "últimos N meses"). */
 export function inicioMesesAtras(fechaIso: string, cantidad: number): string {
   const fecha = aFecha(fechaIso);

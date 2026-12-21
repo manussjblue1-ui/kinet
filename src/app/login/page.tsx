@@ -9,6 +9,7 @@ export default function PaginaLogin() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -69,15 +70,46 @@ export default function PaginaLogin() {
             <label htmlFor="contrasena" className="mb-1 block text-sm font-medium text-marino">
               Contraseña
             </label>
-            <input
-              id="contrasena"
-              name="contrasena"
-              type="password"
-              autoComplete="current-password"
-              required
-              placeholder="••••••••"
-              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base outline-none focus:border-marino focus:ring-2 focus:ring-marino/20"
-            />
+            <div className="relative">
+              <input
+                id="contrasena"
+                name="contrasena"
+                type={mostrarContrasena ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                placeholder="••••••••"
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 pr-11 text-base outline-none focus:border-marino focus:ring-2 focus:ring-marino/20"
+              />
+              <button
+                type="button"
+                onClick={() => setMostrarContrasena((v) => !v)}
+                aria-label={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-texto-secundario"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                >
+                  {mostrarContrasena ? (
+                    <>
+                      <path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a17.4 17.4 0 0 1-3.17 4.36M6.1 6.1C3.3 7.87 1 12 1 12s4 8 11 8a9.3 9.3 0 0 0 4.9-1.36M9.9 9.9a3 3 0 1 0 4.2 4.2" />
+                      <path d="M1 1l22 22" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </>
+                  )}
+                </svg>
+              </button>
+            </div>
           </div>
 
           {error && (

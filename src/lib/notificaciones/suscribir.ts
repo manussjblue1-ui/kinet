@@ -12,8 +12,11 @@ export function notificacionesSoportadas(): boolean {
 /** Pide permiso, suscribe el service worker al Push API y guarda la suscripción en Supabase. */
 export async function activarNotificaciones(
   supabase: ReturnType<typeof import("@/lib/supabase/client").createClient>,
-): Promise<"activado" | "rechazado" | "error"> {
+): Promise<"activado" | "rechazado" | "error" | "requiere_produccion"> {
   if (!notificacionesSoportadas()) return "error";
+  // En dev el service worker se desinstala a propósito (ver registrar-sw.tsx), así que
+  // "serviceWorker.ready" nunca resuelve acá abajo y el botón quedaría colgado para siempre.
+  if (process.env.NODE_ENV !== "production") return "requiere_produccion";
 
   const permiso = await Notification.requestPermission();
   if (permiso !== "granted") return "rechazado";

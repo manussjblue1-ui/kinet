@@ -44,6 +44,8 @@ export function BotonNotificaciones() {
       setActivadoAhora(true);
     } else if (resultado === "rechazado") {
       setMensaje("Bloqueaste los permisos de notificación");
+    } else if (resultado === "requiere_produccion") {
+      setMensaje("Esto solo funciona en la versión publicada, no en desarrollo");
     } else {
       setMensaje("No se pudo activar");
     }

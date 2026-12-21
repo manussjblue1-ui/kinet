@@ -22,10 +22,15 @@ export const ITEMS_NAV = [
     principal: true,
   },
   {
+    href: "/calendario",
+    etiqueta: "Calendario",
+    icono: <path d="M8 2v4 M16 2v4 M3 9h18 M4 5h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />,
+    principal: true,
+  },
+  {
     href: "/catalogo",
     etiqueta: "Catálogo",
     icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
-    principal: true,
   },
   {
     href: "/mantenimientos",

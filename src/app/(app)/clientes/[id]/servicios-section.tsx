@@ -30,7 +30,7 @@ export interface UbicacionOpcionServicio {
   etiqueta: string;
 }
 
-const ETIQUETA_TIPO: Record<ServicioFila["tipo"], string> = {
+export const ETIQUETA_TIPO: Record<ServicioFila["tipo"], string> = {
   instalacion: "Instalación",
   mantenimiento: "Mantenimiento",
   reparacion: "Reparación",
@@ -38,14 +38,14 @@ const ETIQUETA_TIPO: Record<ServicioFila["tipo"], string> = {
   otro: "Otro",
 };
 
-const ETIQUETA_ESTADO: Record<ServicioFila["estado"], string> = {
+export const ETIQUETA_ESTADO: Record<ServicioFila["estado"], string> = {
   pendiente: "Pendiente",
   en_curso: "En curso",
   completado: "Completado",
   cancelado: "Cancelado",
 };
 
-const ESTILO_ESTADO: Record<ServicioFila["estado"], string> = {
+export const ESTILO_ESTADO: Record<ServicioFila["estado"], string> = {
   pendiente: "bg-slate-100 text-slate-600",
   en_curso: "bg-blue-100 text-blue-700",
   completado: "bg-green-100 text-green-700",
