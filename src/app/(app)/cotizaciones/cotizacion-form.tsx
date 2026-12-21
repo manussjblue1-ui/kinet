@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { calcularCotizacion } from "@/lib/calculo/cotizacion";
 import { formatearGs } from "@/lib/calculo/formato";
 import { cotizacionSchema } from "@/lib/validaciones/cotizaciones";
+import { clienteSchema } from "@/lib/validaciones/clientes";
 import type { CatalogoOpcion, ClienteOpcion, ConfiguracionDefecto, FilaItem, UbicacionOpcion } from "./tipos";
 
 let contador = 0;
@@ -59,7 +60,9 @@ export function CotizacionForm({
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  const [clientesLocales, setClientesLocales] = useState(clientes);
   const [clienteId, setClienteId] = useState(existente?.clienteId ?? "");
+  const [mostrarClienteNuevo, setMostrarClienteNuevo] = useState(false);
   const [ubicacionId, setUbicacionId] = useState(existente?.ubicacionId ?? "");
   const [atencion, setAtencion] = useState(existente?.atencion ?? "");
   const [textoIntro, setTextoIntro] = useState(existente?.textoIntro ?? config.textoIntroDefecto);
@@ -84,6 +87,49 @@ export function CotizacionForm({
       ),
     [items, descuentoPct, config],
   );
+
+  const [errorClienteNuevo, setErrorClienteNuevo] = useState<string | null>(null);
+  const [creandoCliente, setCreandoCliente] = useState(false);
+
+  async function crearClienteRapido(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setErrorClienteNuevo(null);
+
+    const formData = new FormData(evento.currentTarget);
+    const parseo = clienteSchema.safeParse({
+      nombre: formData.get("nombre"),
+      ruc: formData.get("ruc") ?? "",
+      telefono: formData.get("telefono") ?? "",
+      correo: "",
+      notas: "",
+    });
+    if (!parseo.success) {
+      setErrorClienteNuevo(parseo.error.issues[0]?.message ?? "Datos inválidos");
+      return;
+    }
+
+    setCreandoCliente(true);
+    const supabase = createClient();
+    const { data, error: errorDb } = await supabase
+      .from("clientes")
+      .insert({
+        nombre: parseo.data.nombre,
+        ruc: parseo.data.ruc || null,
+        telefono: parseo.data.telefono || null,
+      })
+      .select("id, nombre")
+      .single();
+    setCreandoCliente(false);
+
+    if (errorDb || !data) {
+      setErrorClienteNuevo("No se pudo crear el cliente");
+      return;
+    }
+
+    setClientesLocales((prev) => [...prev, { id: data.id, nombre: data.nombre }].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+    setClienteId(data.id);
+    setMostrarClienteNuevo(false);
+  }
 
   function actualizarFila(clave: string, cambios: Partial<FilaItem>) {
     setItems((prev) => prev.map((f) => (f.clave === clave ? { ...f, ...cambios } : f)));
@@ -232,26 +278,69 @@ export function CotizacionForm({
     <form onSubmit={manejarEnvio} className="space-y-6">
       <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Cliente">
-            <select
-              required
-              value={clienteId}
-              onChange={(e) => {
-                setClienteId(e.target.value);
-                setUbicacionId("");
-              }}
-              className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
-            >
-              <option value="" disabled>
-                Seleccioná un cliente
-              </option>
-              {clientes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-sm font-medium text-marino">Cliente</label>
+              <button
+                type="button"
+                onClick={() => setMostrarClienteNuevo((v) => !v)}
+                className="text-xs font-medium text-marino hover:underline"
+              >
+                {mostrarClienteNuevo ? "Cancelar" : "+ Cliente nuevo"}
+              </button>
+            </div>
+
+            {mostrarClienteNuevo ? (
+              <form onSubmit={crearClienteRapido} className="space-y-2 rounded-lg bg-slate-50 p-3">
+                <input
+                  name="nombre"
+                  required
+                  autoFocus
+                  placeholder="Nombre del cliente"
+                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    name="ruc"
+                    placeholder="RUC (opcional)"
+                    className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+                  />
+                  <input
+                    name="telefono"
+                    placeholder="Teléfono (opcional)"
+                    className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+                  />
+                </div>
+                {errorClienteNuevo && <p className="text-xs text-red-600">{errorClienteNuevo}</p>}
+                <button
+                  type="submit"
+                  disabled={creandoCliente}
+                  className="h-10 rounded-lg bg-marino px-4 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {creandoCliente ? "Creando..." : "Crear y seleccionar"}
+                </button>
+              </form>
+            ) : (
+              <select
+                required
+                value={clienteId}
+                onChange={(e) => {
+                  setClienteId(e.target.value);
+                  setUbicacionId("");
+                }}
+                className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+              >
+                <option value="" disabled>
+                  Seleccioná un cliente
                 </option>
-              ))}
-            </select>
-          </Campo>
+                {clientesLocales.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
           <Campo etiqueta="Ubicación (opcional)">
             <select
