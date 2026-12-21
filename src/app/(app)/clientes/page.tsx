@@ -35,7 +35,7 @@ export default async function PaginaClientes({
         <h1 className="text-xl font-bold text-marino">Clientes</h1>
         <Link
           href="/clientes/nuevo"
-          className="flex min-h-[44px] items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+          className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
         >
           Nuevo cliente
         </Link>

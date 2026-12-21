@@ -42,7 +42,7 @@ export default async function PaginaCatalogo({
         {esAdmin && (
           <Link
             href="/catalogo/nuevo"
-            className="flex min-h-[44px] items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
           >
             Nuevo ítem
           </Link>
