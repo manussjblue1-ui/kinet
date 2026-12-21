@@ -171,6 +171,8 @@ export type Database = {
           proximo_mantenimiento: string | null;
           notas: string | null;
           activo: boolean;
+          recordatorio_30_enviado: boolean;
+          recordatorio_vencido_enviado: boolean;
           creado_en: string;
         };
         Insert: Partial<Database["public"]["Tables"]["equipos"]["Row"]> & { ubicacion_id: string };
@@ -260,6 +262,24 @@ export type Database = {
         };
         Insert: Partial<Database["public"]["Tables"]["egresos"]["Row"]> & { tipo: TipoEgreso; monto_gs: number };
         Update: Partial<Database["public"]["Tables"]["egresos"]["Row"]>;
+        Relationships: [];
+      };
+      suscripciones_push: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          perfil_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["suscripciones_push"]["Row"]> & {
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["suscripciones_push"]["Row"]>;
         Relationships: [];
       };
       cotizacion_items: {

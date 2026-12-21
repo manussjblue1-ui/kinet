@@ -77,3 +77,34 @@ self.addEventListener("fetch", (evento) => {
     staleWhileRevalidate(evento, CACHE_CATALOGO);
   }
 });
+
+self.addEventListener("push", (evento) => {
+  let datos = {};
+  try {
+    datos = evento.data ? evento.data.json() : {};
+  } catch {
+    datos = {};
+  }
+
+  evento.waitUntil(
+    self.registration.showNotification(datos.titulo || "KINET EAS", {
+      body: datos.cuerpo || "",
+      icon: "/icons/icon.svg",
+      badge: "/icons/icon.svg",
+      data: { url: datos.url || "/mantenimientos" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const url = evento.notification.data?.url || "/mantenimientos";
+  evento.waitUntil(
+    clients.matchAll({ type: "window" }).then((listaClientes) => {
+      for (const cliente of listaClientes) {
+        if (cliente.url.includes(url) && "focus" in cliente) return cliente.focus();
+      }
+      return clients.openWindow(url);
+    }),
+  );
+});

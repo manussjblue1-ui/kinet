@@ -1,6 +1,7 @@
 import { obtenerPerfilActual } from "@/lib/auth";
 import { NavBarraInferior, NavLateral } from "@/components/nav-links";
 import { BotonSalir } from "@/components/boton-salir";
+import { BotonNotificaciones } from "@/components/boton-notificaciones";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const perfil = await obtenerPerfilActual();
@@ -19,6 +20,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
                 {perfil.nombre} · {perfil.rol === "admin" ? "Administrador" : "Operador"}
               </span>
             )}
+            <BotonNotificaciones />
             <BotonSalir />
           </div>
         </header>

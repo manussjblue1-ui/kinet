@@ -40,6 +40,8 @@ Las migraciones están en `supabase/migrations/`. Para aplicarlas:
 2. Pegá y ejecutá el contenido completo de `supabase/migrations/0001_esquema_inicial.sql`.
 3. Opcional: ejecutá `supabase/seed.sql` para cargar datos de ejemplo (organización, categorías de
    egreso y un ítem de catálogo). **Se ejecuta una sola vez.**
+4. Pegá y ejecutá `supabase/migrations/0002_notificaciones.sql` (notificaciones push de
+   mantenimiento — ver sección más abajo).
 
 **Con la CLI de Supabase** (si preferís versionar contra un proyecto remoto):
 ```bash
@@ -72,6 +74,44 @@ regeneralo con:
 npx supabase gen types typescript --project-id <tu-project-ref> > src/lib/supabase/types.ts
 ```
 
+### Notificaciones push de mantenimiento
+
+Avisan por push (notificación real del celular/navegador, sin WhatsApp ni costo) cuando un equipo
+está a 30 días o menos de su próximo mantenimiento, y cuando ya está vencido. Un cron diario
+(`src/app/api/cron/recordatorios/route.ts`, configurado en `vercel.json`) revisa `equipos` y manda
+los avisos; cada equipo se notifica una sola vez por umbral (se reinicia solo si se reprograma la
+fecha).
+
+1. Generá el par de claves VAPID (una sola vez, gratis):
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. Completá en `.env.local`:
+   ```
+   NEXT_PUBLIC_VAPID_PUBLIC_KEY=<Public Key>
+   VAPID_PRIVATE_KEY=<Private Key>
+   VAPID_SUBJECT=mailto:tu-correo@ejemplo.com
+   CRON_SECRET=<cualquier string al azar, ej. openssl rand -hex 32>
+   SUPABASE_SERVICE_ROLE_KEY=<Secret key del dashboard — Project Settings → API → Secret keys>
+   ```
+   La `SUPABASE_SERVICE_ROLE_KEY` bypassa RLS a propósito: la usa **solo**
+   `src/lib/supabase/admin.ts`, server-only, para que el cron pueda leer todas las
+   organizaciones. Nunca debe tener prefijo `NEXT_PUBLIC_` ni llegar al navegador.
+3. Entrá a la app logueado y tocá **"Activar avisos"** (arriba a la derecha) para suscribir ese
+   navegador/celular.
+4. Para probar el envío sin esperar al cron (que en Vercel corre una vez por día y solo en
+   producción), llamalo a mano:
+   ```bash
+   curl -H "Authorization: Bearer <tu CRON_SECRET>" http://localhost:3000/api/cron/recordatorios
+   ```
+
+**Importante sobre probar en el celular real**: suscribirse a notificaciones push requiere un
+"contexto seguro" del navegador (HTTPS, o `localhost` exactamente). Podés probar todo el flujo en
+tu propia compu entrando por `localhost:3000`, pero para que **el celular** reciba la notificación
+hace falta HTTPS real — es decir, recién vas a poder probarlo de punta a punta en el celular una
+vez desplegado a Vercel (que da HTTPS gratis). Mientras tanto, Chrome de escritorio sí te deja
+probar el permiso y la notificación completas en `localhost`.
+
 ## 3. Correr en desarrollo
 
 ```bash
@@ -93,11 +133,12 @@ datos (`public.recalcular_cotizacion`), que es la fuente de verdad real.
 ## 5. Despliegue en Vercel
 
 1. Importá el repositorio en [vercel.com/new](https://vercel.com/new).
-2. Configurá las variables de entorno del proyecto (mismas que `.env.local`):
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-3. Deploy. No hace falta configuración adicional: el route handler del PDF corre como función de
-   Vercel automáticamente.
+2. Configurá las variables de entorno del proyecto (mismas que `.env.local`): `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`.
+3. Deploy. El route handler del PDF y el cron de recordatorios (`vercel.json`) corren solos como
+   funciones de Vercel — el cron de recordatorios **solo corre en producción**, nunca en preview ni
+   en local.
 
 ## Estructura relevante
 
@@ -110,20 +151,26 @@ src/
       clientes/                 Clientes, ubicaciones (con mapa Leaflet), equipos y servicios
       cotizaciones/             Cotizaciones: lista, alta, edición, cambio de estado
       egresos/                  Gastos generales del taller (material/operativo)
-    api/cotizaciones/[id]/pdf/  Route handler: genera el PDF y lo sube a Storage
+      mantenimientos/           Recordatorios agrupados por urgencia
+    api/
+      cotizaciones/[id]/pdf/    Route handler: genera el PDF y lo sube a Storage
+      cron/recordatorios/       Cron diario: push de mantenimientos próximos/vencidos
   components/
     mapa/                       Selector de ubicación con Leaflet + OpenStreetMap
     finanzas/                   Formularios de cobro y gasto (inserción "a ciegas" para operador)
   lib/
     calculo/                    Funciones puras: totales, redondeo, monto en letras (con tests)
     validaciones/                Esquemas zod por entidad
-    supabase/                   Clientes de Supabase (browser, server, middleware) y tipos
+    supabase/                   Clientes de Supabase (browser, server, middleware, admin) y tipos
     pdf/                        Documento del PDF (@react-pdf/renderer)
+    notificaciones/             Suscripción del navegador y envío de Web Push
 supabase/
   migrations/0001_esquema_inicial.sql   Esquema completo + RLS (fases 1 y 2)
+  migrations/0002_notificaciones.sql    Suscripciones push + flags de recordatorio enviado
   seed.sql                              Datos de ejemplo (ejecutar una sola vez)
 public/
-  manifest.webmanifest, sw.js, icons/   PWA
+  manifest.webmanifest, sw.js, icons/   PWA (el sw también maneja push/notificationclick)
+vercel.json                             Cron diario del endpoint de recordatorios
 ```
 
 ## Fase 2 — completa
@@ -140,10 +187,10 @@ public/
   más adelante), con actualización rápida de la fecha desde la misma lista.
 - `/configuracion` (admin-only): logo, datos de la empresa, firmante del PDF, y parámetros de
   cotización (prefijo, IVA, redondeo, validez, condición de pago, entrega, texto intro).
+- Notificaciones push automáticas (Web Push, sin costo) cuando un mantenimiento está por vencer o
+  ya venció — ver "Notificaciones push de mantenimiento" más arriba.
 
 ## Qué queda para fases siguientes
 
 - Multi-sucursal real (ofrecer la app a otros talleres) — el esquema ya soporta varias
   organizaciones vía `organizacion_id`, pero no hay flujo de alta de nuevas organizaciones.
-- Notificaciones push/WhatsApp automáticas para los recordatorios de mantenimiento (hoy es un
-  panel que hay que revisar, no una alerta proactiva).
