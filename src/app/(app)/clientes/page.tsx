@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { obtenerPerfilActual } from "@/lib/auth";
+import { BotonEliminarCliente } from "./boton-eliminar-cliente";
 
 const POR_PAGINA = 20;
 
@@ -13,7 +15,8 @@ export default async function PaginaClientes({
   const desde = (pagina - 1) * POR_PAGINA;
   const hasta = desde + POR_PAGINA - 1;
 
-  const supabase = await createClient();
+  const [supabase, perfil] = await Promise.all([createClient(), obtenerPerfilActual()]);
+  const esAdmin = perfil?.rol === "admin";
   let consulta = supabase
     .from("clientes")
     .select("id, nombre, ruc, telefono", { count: "exact" })
@@ -28,11 +31,11 @@ export default async function PaginaClientes({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-marino">Clientes</h1>
         <Link
           href="/clientes/nuevo"
-          className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+          className="flex min-h-[44px] items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
         >
           Nuevo cliente
         </Link>
@@ -53,10 +56,10 @@ export default async function PaginaClientes({
       ) : (
         <ul className="space-y-2">
           {clientes.map((cliente) => (
-            <li key={cliente.id}>
+            <li key={cliente.id} className="flex items-center gap-1 rounded-xl bg-white shadow-sm">
               <Link
                 href={`/clientes/${cliente.id}`}
-                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-slate-50"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-marino">{cliente.nombre}</p>
@@ -65,6 +68,7 @@ export default async function PaginaClientes({
                   </p>
                 </div>
               </Link>
+              {esAdmin && <BotonEliminarCliente id={cliente.id} nombre={cliente.nombre} />}
             </li>
           ))}
         </ul>

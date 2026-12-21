@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export function BotonQuitarUbicacion({ ubicacionId }: { ubicacionId: string }) {
+export function BotonQuitarUbicacion({ ubicacionId, nombre }: { ubicacionId: string; nombre: string }) {
   const router = useRouter();
 
   async function quitar() {
+    if (!window.confirm(`¿Querés eliminar la ubicación "${nombre}"? Los equipos cargados ahí también se eliminan.`)) return;
     const supabase = createClient();
     await supabase.from("ubicaciones").delete().eq("id", ubicacionId);
     router.refresh();

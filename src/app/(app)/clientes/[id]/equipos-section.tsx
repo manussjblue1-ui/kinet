@@ -48,7 +48,8 @@ export function EquiposSection({
   const [mostrarForm, setMostrarForm] = useState(false);
   const [editando, setEditando] = useState<EquipoFila | null>(null);
 
-  async function quitar(equipoId: string) {
+  async function quitar(equipoId: string, nombreEquipo: string) {
+    if (!window.confirm(`¿Querés eliminar el equipo "${nombreEquipo}"?`)) return;
     const supabase = createClient();
     await supabase.from("equipos").delete().eq("id", equipoId);
     router.refresh();
@@ -96,7 +97,7 @@ export function EquiposSection({
                   {esAdmin && (
                     <button
                       type="button"
-                      onClick={() => quitar(equipo.id)}
+                      onClick={() => quitar(equipo.id, [equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "este equipo")}
                       className="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50"
                     >
                       Quitar

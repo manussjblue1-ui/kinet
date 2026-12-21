@@ -67,6 +67,7 @@ export function FotosServicio({
   }
 
   async function quitarFoto(foto: FotoServicio) {
+    if (!window.confirm("¿Querés eliminar esta foto?")) return;
     const supabase = createClient();
     await supabase.storage.from("servicios").remove([foto.path]);
     await supabase.from("archivos").delete().eq("id", foto.id);

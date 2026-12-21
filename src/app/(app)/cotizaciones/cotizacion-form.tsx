@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { calcularCotizacion } from "@/lib/calculo/cotizacion";
@@ -90,16 +90,20 @@ export function CotizacionForm({
 
   const [errorClienteNuevo, setErrorClienteNuevo] = useState<string | null>(null);
   const [creandoCliente, setCreandoCliente] = useState(false);
+  const nombreClienteRef = useRef<HTMLInputElement>(null);
+  const rucClienteRef = useRef<HTMLInputElement>(null);
+  const telefonoClienteRef = useRef<HTMLInputElement>(null);
 
-  async function crearClienteRapido(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
+  // No es un <form> anidado a propósito: ya estamos dentro del <form> principal de la
+  // cotización, y HTML no permite formularios dentro de formularios (el navegador lo
+  // rompe en silencio). Se lee todo con refs y se dispara con un botón type="button".
+  async function crearClienteRapido() {
     setErrorClienteNuevo(null);
 
-    const formData = new FormData(evento.currentTarget);
     const parseo = clienteSchema.safeParse({
-      nombre: formData.get("nombre"),
-      ruc: formData.get("ruc") ?? "",
-      telefono: formData.get("telefono") ?? "",
+      nombre: nombreClienteRef.current?.value,
+      ruc: rucClienteRef.current?.value ?? "",
+      telefono: telefonoClienteRef.current?.value ?? "",
       correo: "",
       notas: "",
     });
@@ -291,9 +295,9 @@ export function CotizacionForm({
             </div>
 
             {mostrarClienteNuevo ? (
-              <form onSubmit={crearClienteRapido} className="space-y-2 rounded-lg bg-slate-50 p-3">
+              <div className="space-y-2 rounded-lg bg-slate-50 p-3">
                 <input
-                  name="nombre"
+                  ref={nombreClienteRef}
                   required
                   autoFocus
                   placeholder="Nombre del cliente"
@@ -301,25 +305,26 @@ export function CotizacionForm({
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    name="ruc"
+                    ref={rucClienteRef}
                     placeholder="RUC (opcional)"
                     className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
                   />
                   <input
-                    name="telefono"
+                    ref={telefonoClienteRef}
                     placeholder="Teléfono (opcional)"
                     className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
                   />
                 </div>
                 {errorClienteNuevo && <p className="text-xs text-red-600">{errorClienteNuevo}</p>}
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={crearClienteRapido}
                   disabled={creandoCliente}
                   className="h-10 rounded-lg bg-marino px-4 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   {creandoCliente ? "Creando..." : "Crear y seleccionar"}
                 </button>
-              </form>
+              </div>
             ) : (
               <select
                 required

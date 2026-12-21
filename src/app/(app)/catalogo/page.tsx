@@ -37,12 +37,12 @@ export default async function PaginaCatalogo({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-marino">Catálogo</h1>
         {esAdmin && (
           <Link
             href="/catalogo/nuevo"
-            className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+            className="flex min-h-[44px] items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
           >
             Nuevo ítem
           </Link>

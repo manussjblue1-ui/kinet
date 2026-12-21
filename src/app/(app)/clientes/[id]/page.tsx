@@ -115,7 +115,9 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
                       </a>
                     )}
                   </div>
-                  {esAdmin && <BotonQuitarUbicacion ubicacionId={ubicacion.id} />}
+                  {esAdmin && (
+                    <BotonQuitarUbicacion ubicacionId={ubicacion.id} nombre={ubicacion.nombre || "esta ubicación"} />
+                  )}
                 </div>
 
                 <EquiposSection
