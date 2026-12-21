@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export const ITEMS_NAV = [
   {
@@ -11,6 +11,7 @@ export const ITEMS_NAV = [
     icono: (
       <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M13 3v5h5 M9 13h6 M9 17h6" />
     ),
+    principal: true,
   },
   {
     href: "/clientes",
@@ -18,11 +19,13 @@ export const ITEMS_NAV = [
     icono: (
       <path d="M17 20a4 4 0 0 0-10 0 M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M19 20a3 3 0 0 0-2.3-3.9 M16.3 4.2a4 4 0 0 1 0 7.6" />
     ),
+    principal: true,
   },
   {
     href: "/catalogo",
     etiqueta: "Catálogo",
     icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
+    principal: true,
   },
   {
     href: "/mantenimientos",
@@ -72,28 +75,114 @@ function useActivo(href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
-  const items = ITEMS_NAV.filter((item) => esAdmin || !("soloAdmin" in item && item.soloAdmin));
+/** Un ítem por botón: una sola palabra, sin espacio, no se puede partir en varias líneas.
+ * Con más de ~4-5 así en una fila, el total no entra en un celular — por eso el resto
+ * queda detrás de "Más" en vez de amontonarse. */
+function IconoMas() {
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      aria-label="Navegación principal"
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-6 w-6 shrink-0"
+      aria-hidden="true"
     >
-      {items.map((item) => (
-        <EnlaceInferior key={item.href} href={item.href} etiqueta={item.etiqueta}>
-          <Icono>{item.icono}</Icono>
-        </EnlaceInferior>
-      ))}
-    </nav>
+      <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
 
-function EnlaceInferior({ href, etiqueta, children }: { href: string; etiqueta: string; children: ReactNode }) {
+export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
+  const [masAbierto, setMasAbierto] = useState(false);
+  const pathname = usePathname();
+  const todos = ITEMS_NAV.filter((item) => esAdmin || !("soloAdmin" in item && item.soloAdmin));
+  const principales = todos.filter((item) => "principal" in item && item.principal);
+  const resto = todos.filter((item) => !("principal" in item && item.principal));
+  const hayActivoEnResto = resto.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+
+  return (
+    <>
+      {masAbierto && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          onClick={() => setMasAbierto(false)}
+          className="fixed inset-0 z-40 bg-black/30 md:hidden"
+        />
+      )}
+
+      {masAbierto && (
+        <div
+          className="fixed inset-x-0 bottom-16 z-50 rounded-t-2xl border-t border-slate-200 bg-white p-2 shadow-lg md:hidden"
+          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {resto.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMasAbierto(false)}
+              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium text-marino hover:bg-slate-50"
+            >
+              <Icono>{item.icono}</Icono>
+              {item.etiqueta}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        aria-label="Navegación principal"
+      >
+        {principales.map((item) => (
+          <EnlaceInferior
+            key={item.href}
+            href={item.href}
+            etiqueta={item.etiqueta}
+            onClick={() => setMasAbierto(false)}
+          >
+            <Icono>{item.icono}</Icono>
+          </EnlaceInferior>
+        ))}
+        {resto.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMasAbierto((v) => !v)}
+            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium ${
+              masAbierto || hayActivoEnResto ? "text-marino" : "text-texto-secundario"
+            }`}
+          >
+            <IconoMas />
+            Más
+          </button>
+        )}
+      </nav>
+    </>
+  );
+}
+
+function EnlaceInferior({
+  href,
+  etiqueta,
+  children,
+  onClick,
+}: {
+  href: string;
+  etiqueta: string;
+  children: ReactNode;
+  onClick?: () => void;
+}) {
   const activo = useActivo(href);
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium ${
         activo ? "text-marino" : "text-texto-secundario"
       }`}
