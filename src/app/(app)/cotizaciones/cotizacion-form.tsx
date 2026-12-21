@@ -274,6 +274,7 @@ export function CotizacionForm({
           <input
             value={atencion}
             onChange={(e) => setAtencion(e.target.value)}
+            placeholder="Ej.: Sr. Juan Pérez"
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
         </Campo>
@@ -283,6 +284,7 @@ export function CotizacionForm({
             value={textoIntro}
             onChange={(e) => setTextoIntro(e.target.value)}
             rows={3}
+            placeholder="Por medio de la presente ponemos a su consideración la siguiente propuesta económica..."
             className="w-full rounded-lg border border-slate-200 p-3 text-base"
           />
         </Campo>
@@ -396,6 +398,7 @@ export function CotizacionForm({
             <input
               value={descuentoMotivo}
               onChange={(e) => setDescuentoMotivo(e.target.value)}
+              placeholder="Ej.: Cliente frecuente"
               className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
             />
           </Campo>
@@ -415,6 +418,7 @@ export function CotizacionForm({
             <input
               value={condicionPago}
               onChange={(e) => setCondicionPago(e.target.value)}
+              placeholder="Ej.: Contado"
               className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
             />
           </Campo>
@@ -422,6 +426,7 @@ export function CotizacionForm({
             <input
               value={entrega}
               onChange={(e) => setEntrega(e.target.value)}
+              placeholder="Ej.: A coordinar"
               className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
             />
           </Campo>
@@ -432,6 +437,7 @@ export function CotizacionForm({
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
             rows={3}
+            placeholder={"Ej.:\nNo incluye repuestos\nPrecio sujeto a disponibilidad de stock"}
             className="w-full rounded-lg border border-slate-200 p-3 text-base"
           />
         </Campo>

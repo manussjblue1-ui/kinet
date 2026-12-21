@@ -71,28 +71,60 @@ export function OrganizacionForm({ organizacionId, valores }: { organizacionId: 
       <h2 className="text-sm font-semibold text-marino">Datos de la empresa</h2>
 
       <Campo etiqueta="Nombre">
-        <input name="nombre" required defaultValue={valores.nombre} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+        <input
+          name="nombre"
+          required
+          placeholder="Ej.: KINET EAS"
+          defaultValue={valores.nombre}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
       </Campo>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="RUC">
-          <input name="ruc" defaultValue={valores.ruc} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+          <input
+            name="ruc"
+            placeholder="Ej.: 80012345-6"
+            defaultValue={valores.ruc}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
         </Campo>
         <Campo etiqueta="Teléfono">
-          <input name="telefono" defaultValue={valores.telefono} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+          <input
+            name="telefono"
+            placeholder="Ej.: 0981 123 456"
+            defaultValue={valores.telefono}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
         </Campo>
       </div>
 
       <Campo etiqueta="Correo">
-        <input name="correo" type="email" defaultValue={valores.correo} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+        <input
+          name="correo"
+          type="email"
+          placeholder="Ej.: contacto@kinet.com.py"
+          defaultValue={valores.correo}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
       </Campo>
 
       <Campo etiqueta="Dirección">
-        <input name="direccion" defaultValue={valores.direccion} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+        <input
+          name="direccion"
+          placeholder="Ej.: Av. Mariscal López 1234, Asunción"
+          defaultValue={valores.direccion}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
       </Campo>
 
       <Campo etiqueta="Eslogan">
-        <input name="eslogan" defaultValue={valores.eslogan} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+        <input
+          name="eslogan"
+          placeholder="Ej.: Energía y respaldo continuo"
+          defaultValue={valores.eslogan}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
       </Campo>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -107,6 +139,7 @@ export function OrganizacionForm({ organizacionId, valores }: { organizacionId: 
         <Campo etiqueta="Cargo del firmante">
           <input
             name="firmanteCargo"
+            placeholder="Ej.: Gerente General"
             defaultValue={valores.firmanteCargo}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />

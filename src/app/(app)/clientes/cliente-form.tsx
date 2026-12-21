@@ -75,6 +75,7 @@ export function ClienteForm({
         <input
           name="nombre"
           required
+          placeholder="Ej.: Juan Pérez o Avícola San Juan S.A."
           defaultValue={valores?.nombre}
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
         />
@@ -84,6 +85,7 @@ export function ClienteForm({
         <Campo etiqueta="RUC">
           <input
             name="ruc"
+            placeholder="Ej.: 80012345-6"
             defaultValue={valores?.ruc}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -91,6 +93,7 @@ export function ClienteForm({
         <Campo etiqueta="Teléfono">
           <input
             name="telefono"
+            placeholder="Ej.: 0981 123 456"
             defaultValue={valores?.telefono}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -101,6 +104,7 @@ export function ClienteForm({
         <input
           name="correo"
           type="email"
+          placeholder="Ej.: cliente@correo.com"
           defaultValue={valores?.correo}
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
         />
@@ -110,6 +114,7 @@ export function ClienteForm({
         <textarea
           name="notas"
           rows={3}
+          placeholder="Datos útiles sobre este cliente (horarios de atención, contacto alternativo, etc.)"
           defaultValue={valores?.notas}
           className="w-full rounded-lg border border-slate-200 p-3 text-base"
         />

@@ -79,6 +79,7 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
           <input
             name="prefijoCotizacion"
             required
+            placeholder="Ej.: KNT-"
             defaultValue={valores.prefijoCotizacion}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -129,6 +130,7 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
           <input
             name="condicionPagoDefecto"
             required
+            placeholder="Ej.: Contado"
             defaultValue={valores.condicionPagoDefecto}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -137,6 +139,7 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
           <input
             name="entregaDefecto"
             required
+            placeholder="Ej.: A coordinar"
             defaultValue={valores.entregaDefecto}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -147,6 +150,7 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
         <textarea
           name="textoIntroDefecto"
           rows={3}
+          placeholder="Por medio de la presente ponemos a su consideración la siguiente propuesta económica..."
           defaultValue={valores.textoIntroDefecto}
           className="w-full rounded-lg border border-slate-200 p-3 text-base"
         />

@@ -60,6 +60,7 @@ export default function PaginaLogin() {
               type="email"
               autoComplete="username"
               required
+              placeholder="tu@correo.com"
               className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base outline-none focus:border-marino focus:ring-2 focus:ring-marino/20"
             />
           </div>
@@ -74,6 +75,7 @@ export default function PaginaLogin() {
               type="password"
               autoComplete="current-password"
               required
+              placeholder="••••••••"
               className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base outline-none focus:border-marino focus:ring-2 focus:ring-marino/20"
             />
           </div>

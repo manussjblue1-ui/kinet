@@ -109,6 +109,7 @@ export function CatalogoForm({
             type="number"
             step="0.1"
             min="0"
+            placeholder="Ej.: 33"
             defaultValue={valores?.kva ?? ""}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -119,6 +120,7 @@ export function CatalogoForm({
         <input
           name="nombre"
           required
+          placeholder="Ej.: Servicio de mantenimiento de grupo generador"
           defaultValue={valores?.nombre}
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
         />
@@ -128,6 +130,7 @@ export function CatalogoForm({
         <textarea
           name="descripcion"
           rows={2}
+          placeholder="Detalle breve de lo que incluye este ítem"
           defaultValue={valores?.descripcion}
           className="w-full rounded-lg border border-slate-200 p-3 text-base"
         />
@@ -141,6 +144,7 @@ export function CatalogoForm({
             min="0"
             step="1"
             required
+            placeholder="Ej.: 3973200"
             defaultValue={valores?.precioGs}
             className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
           />
@@ -163,6 +167,7 @@ export function CatalogoForm({
         <textarea
           name="observaciones"
           rows={4}
+          placeholder={"Ej.:\nFiltros originales\nContempla traslado y mano de obra"}
           defaultValue={valores?.observacionesDefault?.join("\n")}
           className="w-full rounded-lg border border-slate-200 p-3 text-base"
         />
