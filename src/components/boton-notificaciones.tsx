@@ -8,15 +8,22 @@ function sinSuscripcion() {
   return () => {};
 }
 
+// useSyncExternalStore exige la misma referencia entre llamadas si nada cambió;
+// devolver un objeto nuevo cada vez (aunque con los mismos valores) dispara un loop.
+let cacheNavegador: { soportado: boolean; yaActivado: boolean } | null = null;
 function estadoNavegador() {
-  return {
-    soportado: notificacionesSoportadas(),
-    yaActivado: typeof Notification !== "undefined" && Notification.permission === "granted",
-  };
+  if (!cacheNavegador) {
+    cacheNavegador = {
+      soportado: notificacionesSoportadas(),
+      yaActivado: typeof Notification !== "undefined" && Notification.permission === "granted",
+    };
+  }
+  return cacheNavegador;
 }
 
+const ESTADO_SERVIDOR = { soportado: false, yaActivado: false };
 function estadoServidor() {
-  return { soportado: false, yaActivado: false };
+  return ESTADO_SERVIDOR;
 }
 
 export function BotonNotificaciones() {

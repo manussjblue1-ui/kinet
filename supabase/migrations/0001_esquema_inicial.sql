@@ -640,6 +640,12 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 
+-- service_role (usado por src/lib/supabase/admin.ts, p. ej. el cron de recordatorios) bypassa RLS,
+-- pero igual necesita el permiso base sobre la tabla para poder hacer SELECT/INSERT/UPDATE/DELETE.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
+
 grant execute on function
   public.mi_org(),
   public.es_admin(),

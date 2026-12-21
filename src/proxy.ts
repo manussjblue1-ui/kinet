@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|.*\\.(?:svg|png|jpg|jpeg|webp)$).*)",
+    // api/cron queda afuera a propósito: se autentica con Bearer + CRON_SECRET (server-to-server,
+    // sin cookie de sesión), no con el login normal.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|api/cron|.*\\.(?:svg|png|jpg|jpeg|webp)$).*)",
   ],
 };

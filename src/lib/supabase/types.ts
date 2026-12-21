@@ -1,9 +1,8 @@
 /**
- * Tipos escritos a mano para poder tipar las pantallas de Fase 1 antes de tener un proyecto
- * de Supabase real conectado. Reemplazar por el output exacto de:
- *   npx supabase gen types typescript --project-id <id> > src/lib/supabase/types.ts
- * en cuanto se aplique supabase/migrations/0001_esquema_inicial.sql (solo deberían cambiar
- * detalles menores si esto se mantuvo en sincronía con la migración).
+ * Tipos escritos a mano, verificados contra el schema real de Supabase (generate_typescript_types)
+ * el 2026-12-21: coinciden columna por columna. Se mantienen a mano a propósito en vez del output
+ * del generador porque acá los `text` con `check` quedan tipados con sus literales exactos
+ * (ej. "servicio" | "mano_obra" | "repuesto") en lugar de `string` genérico.
  */
 
 type IvaTipo = "10" | "5" | "exento";
