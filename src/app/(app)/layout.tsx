@@ -12,11 +12,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <NavLateral esAdmin={esAdmin} />
 
       <div className="flex min-h-screen flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6">
-          <span className="text-lg font-bold text-marino">KINET EAS</span>
-          <div className="flex items-center gap-3">
+        <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 bg-white px-4 py-2 md:px-6">
+          <span className="shrink-0 text-lg font-bold text-marino">KINET EAS</span>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             {perfil && (
-              <span className="hidden text-sm text-texto-secundario sm:inline">
+              <span className="hidden truncate text-sm text-texto-secundario sm:inline">
                 {perfil.nombre} · {perfil.rol === "admin" ? "Administrador" : "Operador"}
               </span>
             )}

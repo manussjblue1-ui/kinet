@@ -39,11 +39,11 @@ export function EgresosLista({
         <ul className="space-y-2">
           {egresos.map((e) => (
             <li key={e.id} className="rounded-xl bg-white px-4 py-3 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-medium text-marino">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 font-medium text-marino">
                   {e.descripcion || (e.categoria_id ? mapaCategoria.get(e.categoria_id) : "Gasto")}
                 </p>
-                <span className="font-semibold text-marino">{formatearGs(e.monto_gs)}</span>
+                <span className="shrink-0 font-semibold text-marino">{formatearGs(e.monto_gs)}</span>
               </div>
               <p className="text-xs text-texto-secundario">
                 {new Date(e.fecha).toLocaleDateString("es-PY")} · {e.tipo === "material" ? "Material" : "Operativo"}

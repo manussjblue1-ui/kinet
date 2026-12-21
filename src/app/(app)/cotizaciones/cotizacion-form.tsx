@@ -296,7 +296,7 @@ export function CotizacionForm({
               <select
                 value={fila.catalogoItemId}
                 onChange={(e) => seleccionarCatalogo(fila.clave, e.target.value)}
-                className="h-11 flex-1 rounded-lg border border-slate-200 px-3 text-base"
+                className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-base"
               >
                 <option value="">Ítem manual...</option>
                 {catalogo.map((c) => (

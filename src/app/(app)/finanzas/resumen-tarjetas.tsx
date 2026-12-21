@@ -74,9 +74,12 @@ function Tarjeta({
   destacada?: boolean;
 }) {
   return (
-    <div className={`rounded-xl bg-white p-4 shadow-sm ${destacada ? "ring-1 ring-marino/10" : ""}`}>
-      <p className="text-xs text-texto-secundario">{etiqueta}</p>
-      <p className="mt-1 text-xl font-semibold text-marino" style={colorValor ? { color: colorValor } : undefined}>
+    <div className={`min-w-0 rounded-xl bg-white p-3 shadow-sm sm:p-4 ${destacada ? "ring-1 ring-marino/10" : ""}`}>
+      <p className="truncate text-xs text-texto-secundario">{etiqueta}</p>
+      <p
+        className="mt-1 break-words text-base font-semibold text-marino sm:text-xl"
+        style={colorValor ? { color: colorValor } : undefined}
+      >
         {valor}
       </p>
       {detalle && <p className="mt-1 text-[11px] leading-tight text-texto-secundario">{detalle}</p>}

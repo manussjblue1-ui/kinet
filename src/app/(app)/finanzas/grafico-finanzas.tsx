@@ -64,9 +64,9 @@ export function GraficoFinanzas({ series }: { series: Record<Rango, PuntoFinanza
 
   return (
     <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-marino">Cobrado vs. costos</h2>
-        <div className="flex gap-1 overflow-x-auto">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="shrink-0 text-sm font-semibold text-marino">Cobrado vs. costos</h2>
+        <div className="flex min-w-0 gap-1 overflow-x-auto">
           {RANGOS.map((r) => (
             <button
               key={r.clave}

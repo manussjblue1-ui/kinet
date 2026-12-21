@@ -59,7 +59,7 @@ export default async function PaginaCotizaciones({
         <h1 className="text-xl font-bold text-marino">Cotizaciones</h1>
         <Link
           href="/cotizaciones/nueva"
-          className="flex min-h-[44px] items-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+          className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
         >
           Nueva cotización
         </Link>
