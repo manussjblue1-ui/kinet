@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { servicioSchema } from "@/lib/validaciones/servicios";
 import { FormCobro } from "@/components/finanzas/form-cobro";
 import { FormEgreso, type CategoriaEgresoOpcion } from "@/components/finanzas/form-egreso";
+import { FotosServicio, type FotoServicio } from "./fotos-servicio";
 
 export interface ServicioFila {
   id: string;
@@ -53,16 +54,20 @@ const ESTILO_ESTADO: Record<ServicioFila["estado"], string> = {
 
 export function ServiciosSection({
   clienteId,
+  organizacionId,
   ubicaciones,
   equipos,
   servicios,
   categorias,
+  fotosPorServicio,
 }: {
   clienteId: string;
+  organizacionId: string;
   ubicaciones: UbicacionOpcionServicio[];
   equipos: EquipoOpcion[];
   servicios: ServicioFila[];
   categorias: CategoriaEgresoOpcion[];
+  fotosPorServicio: Record<string, FotoServicio[]>;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -145,6 +150,12 @@ export function ServiciosSection({
                 {s.ubicacion_id && mapaUbicaciones.has(s.ubicacion_id) ? ` · ${mapaUbicaciones.get(s.ubicacion_id)}` : ""}
               </p>
               {s.descripcion && <p className="mt-1 text-sm text-marino">{s.descripcion}</p>}
+
+              <FotosServicio
+                servicioId={s.id}
+                organizacionId={organizacionId}
+                fotosIniciales={fotosPorServicio[s.id] ?? []}
+              />
 
               {accionAbierta?.servicioId === s.id ? (
                 <div className="mt-2">

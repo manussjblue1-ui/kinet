@@ -6,6 +6,7 @@ import { UbicacionForm } from "./ubicacion-form";
 import { BotonQuitarUbicacion } from "./boton-quitar-ubicacion";
 import { EquiposSection } from "./equipos-section";
 import { ServiciosSection } from "./servicios-section";
+import type { FotoServicio } from "./fotos-servicio";
 
 export default async function PaginaEditarCliente({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,6 +42,23 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
       .order("fecha", { ascending: false }),
     supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
   ]);
+
+  const idsServicio = (servicios ?? []).map((s) => s.id);
+  const { data: archivos } =
+    idsServicio.length > 0
+      ? await supabase.from("archivos").select("id, servicio_id, path").in("servicio_id", idsServicio).order("creado_en")
+      : { data: [] };
+
+  const rutas = (archivos ?? []).map((a) => a.path);
+  const { data: firmadas } = rutas.length > 0 ? await supabase.storage.from("servicios").createSignedUrls(rutas, 3600) : { data: [] };
+  const mapaUrlPorRuta = new Map((firmadas ?? []).map((f) => [f.path, f.signedUrl]));
+
+  const fotosPorServicio: Record<string, FotoServicio[]> = {};
+  for (const archivo of archivos ?? []) {
+    const url = mapaUrlPorRuta.get(archivo.path);
+    if (!url) continue;
+    (fotosPorServicio[archivo.servicio_id] ??= []).push({ id: archivo.id, path: archivo.path, url });
+  }
 
   const esAdmin = perfil?.rol === "admin";
 
@@ -115,10 +133,12 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
 
       <ServiciosSection
         clienteId={id}
+        organizacionId={perfil?.organizacionId ?? ""}
         ubicaciones={opcionesUbicacion}
         equipos={opcionesEquipo}
         servicios={servicios ?? []}
         categorias={categorias ?? []}
+        fotosPorServicio={fotosPorServicio}
       />
     </div>
   );

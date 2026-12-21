@@ -200,6 +200,21 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["servicios"]["Row"]>;
         Relationships: [];
       };
+      archivos: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          servicio_id: string;
+          path: string;
+          thumb_path: string | null;
+          bytes: number | null;
+          creado_por: string | null;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["archivos"]["Row"]> & { servicio_id: string; path: string };
+        Update: Partial<Database["public"]["Tables"]["archivos"]["Row"]>;
+        Relationships: [];
+      };
       categorias_egreso: {
         Row: {
           id: string;
