@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { obtenerPerfilActual } from "@/lib/auth";
 import { formatearGs } from "@/lib/calculo/formato";
+import { BotonEliminarCotizacion } from "./boton-eliminar-cotizacion";
 
 const POR_PAGINA = 20;
 
@@ -31,7 +33,8 @@ export default async function PaginaCotizaciones({
   const hasta = desde + POR_PAGINA - 1;
   const estado = ESTADOS.find((e) => e === estadoParam);
 
-  const supabase = await createClient();
+  const [perfil, supabase] = await Promise.all([obtenerPerfilActual(), createClient()]);
+  const esAdmin = perfil?.rol === "admin";
 
   let consulta = supabase
     .from("cotizaciones")
@@ -91,10 +94,10 @@ export default async function PaginaCotizaciones({
       ) : (
         <ul className="space-y-2">
           {cotizaciones.map((cot) => (
-            <li key={cot.id}>
+            <li key={cot.id} className="flex items-center gap-1 rounded-xl bg-white shadow-sm">
               <Link
                 href={`/cotizaciones/${cot.id}`}
-                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-marino">
@@ -109,6 +112,7 @@ export default async function PaginaCotizaciones({
                   </span>
                 </div>
               </Link>
+              {esAdmin && <BotonEliminarCotizacion id={cot.id} codigo={cot.codigo} />}
             </li>
           ))}
         </ul>
