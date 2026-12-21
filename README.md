@@ -126,16 +126,24 @@ public/
   manifest.webmanifest, sw.js, icons/   PWA
 ```
 
-## Qué quedó pendiente (Fase 2 y siguientes)
+## Fase 2 — completa
 
-Ya construidas: mapa de ubicaciones (Leaflet + OpenStreetMap), equipos por ubicación, historial de
-servicios por cliente, y cobros/egresos (el operador carga sin poder leer, el admin ve el historial
-y los totales — así lo exige la RLS).
+- Mapa de ubicaciones (Leaflet + OpenStreetMap) al crear una ubicación.
+- Equipos por ubicación (alta, edición, baja) con kVA, N° de serie y próximo mantenimiento.
+- Historial de servicios por cliente (instalación, mantenimiento, reparación, diagnóstico).
+- Fotos por servicio (hasta 6, comprimidas en el navegador antes de subir al bucket `servicios`).
+- Cobros y egresos: el operador carga "a ciegas" (sin poder leer, según la RLS existente), el
+  admin ve el historial y los totales; `/egresos` para gastos generales del taller.
+- Dashboard `/finanzas` (admin-only): tarjetas Hoy/Semana/Mes + gráfico Cobrado vs. Costos
+  (Recharts, paleta validada contra ceguera al color).
+- `/mantenimientos`: próximos mantenimientos agrupados por urgencia (vencido / 30 días / 90 días /
+  más adelante), con actualización rápida de la fecha desde la misma lista.
+- `/configuracion` (admin-only): logo, datos de la empresa, firmante del PDF, y parámetros de
+  cotización (prefijo, IVA, redondeo, validez, condición de pago, entrega, texto intro).
 
-Falta para cerrar Fase 2:
+## Qué queda para fases siguientes
 
-- **Dashboard de finanzas** con Recharts (`resumen_finanzas`, `finanzas_por_periodo` ya existen en SQL).
-- **Carga de fotos por servicio** (bucket `servicios`, máximo 6 por servicio).
-- **Recordatorios de próximo mantenimiento** (`equipos.proximo_mantenimiento`).
-- **Configuración de la empresa**: subir logo y datos del firmante (bucket `empresa`), hoy
-  hardcodeados en el seed — el PDF ya los lee desde `organizaciones`, solo falta la pantalla.
+- Multi-sucursal real (ofrecer la app a otros talleres) — el esquema ya soporta varias
+  organizaciones vía `organizacion_id`, pero no hay flujo de alta de nuevas organizaciones.
+- Notificaciones push/WhatsApp automáticas para los recordatorios de mantenimiento (hoy es un
+  panel que hay que revisar, no una alerta proactiva).
