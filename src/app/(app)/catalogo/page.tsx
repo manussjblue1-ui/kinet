@@ -4,6 +4,7 @@ import { obtenerPerfilActual } from "@/lib/auth";
 import { formatearGs } from "@/lib/calculo/formato";
 import { BannerTitulo } from "@/components/banner-titulo";
 import { Icono } from "@/components/nav-links";
+import { BotonDescontarStock } from "./boton-descontar-stock";
 
 const POR_PAGINA = 20;
 
@@ -28,7 +29,7 @@ export default async function PaginaCatalogo({
 
   let consulta = supabase
     .from("catalogo_items")
-    .select("id, tipo, nombre, kva, precio_gs, iva_tipo, activo", { count: "exact" })
+    .select("id, tipo, nombre, kva, precio_gs, iva_tipo, activo, cantidad_stock", { count: "exact" })
     .order("nombre")
     .range(desde, hasta);
 
@@ -36,6 +37,8 @@ export default async function PaginaCatalogo({
 
   const { data: items, count } = await consulta;
   const totalPaginas = Math.max(1, Math.ceil((count ?? 0) / POR_PAGINA));
+
+  const { data: clientes } = await supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500);
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
@@ -78,25 +81,37 @@ export default async function PaginaCatalogo({
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
-            <li key={item.id} className="overflow-hidden rounded-xl border-l-4 border-amarillo">
-              <Link
-                href={esAdmin ? `/catalogo/${item.id}` : "#"}
-                className={`flex min-h-[44px] items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm ${
-                  esAdmin ? "hover:bg-slate-50" : "cursor-default"
-                } ${!item.activo ? "opacity-50" : ""}`}
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-marino">
-                    {item.nombre}
-                    {item.kva ? ` · ${item.kva} kVA` : ""}
-                  </p>
-                  <p className="text-xs text-texto-secundario">
-                    {ETIQUETAS_TIPO[item.tipo]} · IVA {item.iva_tipo === "exento" ? "exento" : `${item.iva_tipo}%`}
-                    {!item.activo ? " · Inactivo" : ""}
-                  </p>
-                </div>
-                <span className="shrink-0 font-semibold text-marino">{formatearGs(item.precio_gs)}</span>
-              </Link>
+            <li key={item.id} className="overflow-hidden rounded-xl border-l-4 border-amarillo bg-white shadow-sm">
+              <div className="flex flex-wrap items-center">
+                <Link
+                  href={esAdmin ? `/catalogo/${item.id}` : "#"}
+                  className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 ${
+                    esAdmin ? "hover:bg-slate-50" : "cursor-default"
+                  } ${!item.activo ? "opacity-50" : ""}`}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-marino">
+                      {item.nombre}
+                      {item.kva ? ` · ${item.kva} kVA` : ""}
+                    </p>
+                    <p className="text-xs text-texto-secundario">
+                      {ETIQUETAS_TIPO[item.tipo]} · IVA {item.iva_tipo === "exento" ? "exento" : `${item.iva_tipo}%`}
+                      {" · Stock: "}
+                      {item.cantidad_stock}
+                      {!item.activo ? " · Inactivo" : ""}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-semibold text-marino">{formatearGs(item.precio_gs)}</span>
+                </Link>
+                {esAdmin && (
+                  <BotonDescontarStock
+                    itemId={item.id}
+                    nombre={item.nombre}
+                    cantidadDisponible={item.cantidad_stock}
+                    clientes={clientes ?? []}
+                  />
+                )}
+              </div>
             </li>
           ))}
         </ul>

@@ -13,6 +13,7 @@ export const catalogoItemSchema = z.object({
   observacionesDefault: z.array(z.string().trim().min(1)).default([]),
   plazoDefault: z.string().trim().max(120).optional().or(z.literal("")),
   activo: z.boolean().default(true),
+  cantidadStock: z.number().int("La cantidad debe ser un número entero").nonnegative().default(0),
 });
 
 export type CatalogoItemInput = z.infer<typeof catalogoItemSchema>;

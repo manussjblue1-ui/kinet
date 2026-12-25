@@ -12,7 +12,7 @@ export default async function PaginaEditarCatalogoItem({ params }: { params: Pro
   const supabase = await createClient();
   const { data: item } = await supabase
     .from("catalogo_items")
-    .select("tipo, nombre, descripcion, kva, precio_gs, iva_tipo, observaciones_default, plazo_default, activo")
+    .select("tipo, nombre, descripcion, kva, precio_gs, iva_tipo, observaciones_default, plazo_default, activo, cantidad_stock")
     .eq("id", id)
     .single();
 
@@ -35,6 +35,7 @@ export default async function PaginaEditarCatalogoItem({ params }: { params: Pro
           observacionesDefault: item.observaciones_default,
           plazoDefault: item.plazo_default ?? "",
           activo: item.activo,
+          cantidadStock: item.cantidad_stock,
         }}
       />
     </div>
