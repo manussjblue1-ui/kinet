@@ -83,7 +83,10 @@ export function NuevoMantenimientoForm({
       return;
     }
 
-    const proximoMantenimiento = (formData.get("proximoMantenimiento") as string) || "";
+    // "Pendiente" = se agenda para esa fecha: el equipo pasa a tener esa fecha como próximo mantenimiento.
+    // "Completado" = ya se hizo hoy/esa fecha; opcionalmente se carga una fecha futura distinta para el próximo.
+    const proximoMantenimiento =
+      estado === "pendiente" ? parseo.data.fecha : (formData.get("proximoMantenimiento") as string) || "";
 
     setEnviando(true);
     const supabase = createClient();
@@ -190,6 +193,12 @@ export function NuevoMantenimientoForm({
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
         />
       </div>
+
+      {estado === "pendiente" && equiposDeLaUbicacion.length > 0 && (
+        <p className="text-xs text-texto-secundario">
+          Al agendarlo como pendiente, la fecha de arriba va a quedar como el próximo mantenimiento del equipo elegido.
+        </p>
+      )}
 
       {estado === "completado" && (
         <label className="flex flex-col gap-0.5 text-xs text-texto-secundario">
