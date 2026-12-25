@@ -20,3 +20,12 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Safari en iOS hace zoom automático al enfocar un campo con font-size menor a 16px.
+   Forzamos el mínimo acá (fuera de @layer, así gana siempre sobre text-sm y similares)
+   en vez de ir campo por campo en cada formulario. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}

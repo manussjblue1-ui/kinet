@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { HEX_COLOR_MANTENIMIENTO, type ColorMantenimiento } from "@/lib/calculo/mantenimiento";
@@ -31,12 +32,26 @@ function construirIcono(color: ColorMantenimiento) {
   });
 }
 
-export default function MapaMantenimientos({ marcadores }: { marcadores: MarcadorMantenimiento[] }) {
+function InvalidarAlCambiarAlto({ alto }: { alto: number }) {
+  const map = useMap();
+  useEffect(() => {
+    const id = setTimeout(() => map.invalidateSize(), 220);
+    return () => clearTimeout(id);
+  }, [alto, map]);
+  return null;
+}
+
+export default function MapaMantenimientos({ marcadores, alto = 420 }: { marcadores: MarcadorMantenimiento[]; alto?: number }) {
   const centro: [number, number] = marcadores.length > 0 ? [marcadores[0].lat, marcadores[0].lng] : CENTRO_DEFECTO;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
-      <MapContainer center={centro} zoom={marcadores.length > 0 ? 11 : 7} style={{ height: 420, width: "100%" }}>
+      <MapContainer
+        center={centro}
+        zoom={marcadores.length > 0 ? 11 : 7}
+        style={{ height: alto, width: "100%", transition: "height 200ms ease" }}
+      >
+        <InvalidarAlCambiarAlto alto={alto} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

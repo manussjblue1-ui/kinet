@@ -65,7 +65,7 @@ export function GraficoFinanzas({ series }: { series: Record<Rango, PuntoFinanza
   return (
     <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="shrink-0 text-sm font-semibold text-marino">Cobrado vs. costos</h2>
+        <h2 className="shrink-0 text-sm font-semibold text-marino">Cobrado vs. egresos</h2>
         <div className="flex min-w-0 gap-1 overflow-x-auto">
           {RANGOS.map((r) => (
             <button
@@ -102,7 +102,7 @@ export function GraficoFinanzas({ series }: { series: Record<Rango, PuntoFinanza
             <Tooltip content={(props) => <TooltipPersonalizado {...props} />} cursor={{ fill: "rgba(22,43,90,0.04)" }} />
             <Legend wrapperStyle={{ fontSize: 12, color: "#4a5878" }} />
             <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_COBRADO} radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="costos" name="Costos" fill={COLOR_COSTOS} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar dataKey="costos" name="Egresos" fill={COLOR_COSTOS} radius={[4, 4, 0, 0]} maxBarSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </div>

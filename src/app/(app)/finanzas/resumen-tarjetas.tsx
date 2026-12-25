@@ -44,7 +44,7 @@ export function ResumenTarjetas({ datos }: { datos: Record<Periodo, ResumenPerio
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tarjeta etiqueta="Cobrado" valor={formatearGs(r.cobrado)} />
         <Tarjeta
-          etiqueta="Costos"
+          etiqueta="Egresos"
           valor={formatearGs(r.inversion + r.gastos)}
           detalle={`Material ${formatearGs(r.inversion)} · Operativo ${formatearGs(r.gastos)}`}
         />
