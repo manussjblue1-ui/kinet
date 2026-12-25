@@ -127,26 +127,37 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
       <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm">
         <p className="text-sm font-medium text-marino">Ítems</p>
         <ul className="divide-y divide-slate-100">
-          {(itemsDb ?? []).map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <div className="min-w-0">
-                <p className="truncate text-marino">
-                  {item.descripcion}
-                  {item.oculto_en_pdf && (
-                    <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-texto-secundario">
-                      Oculto en PDF
-                    </span>
-                  )}
-                </p>
-                <p className="text-xs text-texto-secundario">
-                  {item.cantidad} {item.unidad} × {formatearGs(item.precio_unit_gs)}
-                </p>
-              </div>
-              <span className="shrink-0 font-medium text-marino">{formatearGs(item.cantidad * item.precio_unit_gs)}</span>
-            </li>
-          ))}
+          {(itemsDb ?? [])
+            .filter((item) => !item.oculto_en_pdf)
+            .map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate text-marino">{item.descripcion}</p>
+                  <p className="text-xs text-texto-secundario">
+                    {item.cantidad} {item.unidad} × {formatearGs(item.precio_unit_gs)}
+                  </p>
+                </div>
+                <span className="shrink-0 font-medium text-marino">{formatearGs(item.cantidad * item.precio_unit_gs)}</span>
+              </li>
+            ))}
         </ul>
       </section>
+
+      {(itemsDb ?? []).some((item) => item.oculto_en_pdf) && (
+        <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-sm font-medium text-marino">Ítems de la calculadora (uso interno, no van al PDF)</p>
+          <ul className="divide-y divide-slate-100">
+            {(itemsDb ?? [])
+              .filter((item) => item.oculto_en_pdf)
+              .map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <p className="min-w-0 truncate text-marino">{item.descripcion}</p>
+                  <span className="shrink-0 font-medium text-marino">{formatearGs(item.cantidad * item.precio_unit_gs)}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-1 rounded-xl bg-marino p-4 text-white">
         <div className="flex items-center justify-between text-sm text-white/90">

@@ -82,6 +82,8 @@ export function CotizacionForm({
   const [entrega, setEntrega] = useState(existente?.entrega ?? config.entregaDefecto);
   const [observaciones, setObservaciones] = useState(existente?.observaciones ?? "");
   const [items, setItems] = useState<FilaItem[]>(existente?.items ?? [filaVacia()]);
+  const itemsVisibles = items.filter((i) => !i.ocultoEnPdf);
+  const itemsOcultos = items.filter((i) => i.ocultoEnPdf);
 
   const ubicacionesDelCliente = useMemo(
     () => ubicaciones.filter((u) => u.clienteId === clienteId),
@@ -481,7 +483,7 @@ export function CotizacionForm({
           </div>
         )}
 
-        {items.map((fila) => (
+        {itemsVisibles.map((fila) => (
           <div key={fila.clave} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
             <div className="flex gap-2">
               <select
@@ -558,16 +560,6 @@ export function CotizacionForm({
                 <option value="exento">Exento</option>
               </select>
             </div>
-
-            <label className="flex min-h-[32px] items-center gap-2 text-xs text-texto-secundario">
-              <input
-                type="checkbox"
-                checked={fila.ocultoEnPdf}
-                onChange={(e) => actualizarFila(fila.clave, { ocultoEnPdf: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300"
-              />
-              Oculto en PDF (solo visible acá, no para el cliente)
-            </label>
           </div>
         ))}
 
@@ -578,6 +570,31 @@ export function CotizacionForm({
         >
           + Agregar ítem
         </button>
+
+        {itemsOcultos.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <h3 className="text-sm font-semibold text-texto-secundario">Ítems de la calculadora (uso interno, no van al PDF)</h3>
+            <ul className="divide-y divide-slate-100 rounded-xl bg-white px-4 shadow-sm">
+              {itemsOcultos.map((fila) => (
+                <li key={fila.clave} className="flex items-center justify-between gap-2 py-2.5 text-sm">
+                  <span className="min-w-0 truncate text-marino">{fila.descripcion || "Ítem"}</span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="font-medium text-marino">{formatearGs(fila.precioUnitGs * fila.cantidad)}</span>
+                    <button
+                      type="button"
+                      onClick={() => quitarFila(fila.clave)}
+                      disabled={items.length <= 1}
+                      aria-label="Quitar ítem"
+                      className="text-red-500 disabled:opacity-30"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
