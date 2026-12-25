@@ -2,9 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { ClienteForm } from "../cliente-form";
-import { UbicacionForm } from "./ubicacion-form";
-import { BotonQuitarUbicacion } from "./boton-quitar-ubicacion";
-import { EquiposSection } from "./equipos-section";
+import { UbicacionesSection } from "./ubicaciones-section";
 import { ServiciosSection } from "./servicios-section";
 import type { FotoServicio } from "./fotos-servicio";
 import { BotonVolver } from "@/components/boton-volver";
@@ -92,48 +90,12 @@ export default async function PaginaEditarCliente({ params }: { params: Promise<
         />
       </div>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-bold text-marino">Ubicaciones y equipos</h2>
-
-        {ubicaciones && ubicaciones.length > 0 && (
-          <ul className="space-y-2">
-            {ubicaciones.map((ubicacion) => (
-              <li key={ubicacion.id} className="rounded-xl bg-white px-4 py-3 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-marino">{ubicacion.nombre || "Ubicación"}</p>
-                    <p className="truncate text-xs text-texto-secundario">
-                      {[ubicacion.direccion, ubicacion.ciudad, ubicacion.referencia].filter(Boolean).join(" · ") ||
-                        "Sin dirección"}
-                    </p>
-                    {ubicacion.lat != null && ubicacion.lng != null && (
-                      <a
-                        href={`https://www.openstreetmap.org/?mlat=${ubicacion.lat}&mlon=${ubicacion.lng}#map=16/${ubicacion.lat}/${ubicacion.lng}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-medium text-marino underline"
-                      >
-                        Ver en el mapa
-                      </a>
-                    )}
-                  </div>
-                  {esAdmin && (
-                    <BotonQuitarUbicacion ubicacionId={ubicacion.id} nombre={ubicacion.nombre || "esta ubicación"} />
-                  )}
-                </div>
-
-                <EquiposSection
-                  ubicacionId={ubicacion.id}
-                  equipos={(equipos ?? []).filter((e) => e.ubicacion_id === ubicacion.id)}
-                  esAdmin={esAdmin}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <UbicacionForm clienteId={id} />
-      </div>
+      <UbicacionesSection
+        clienteId={id}
+        ubicaciones={ubicaciones ?? []}
+        equipos={equipos ?? []}
+        esAdmin={esAdmin}
+      />
 
       <ServiciosSection
         clienteId={id}

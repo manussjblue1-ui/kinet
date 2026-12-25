@@ -11,13 +11,34 @@ const SelectorUbicacionMapa = dynamic(() => import("@/components/mapa/selector-u
   loading: () => <div className="h-[260px] w-full animate-pulse rounded-lg bg-slate-100" />,
 });
 
-export function UbicacionForm({ clienteId }: { clienteId: string }) {
+export interface UbicacionValores {
+  nombre: string;
+  direccion: string;
+  ciudad: string;
+  referencia: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+export function UbicacionForm({
+  clienteId,
+  ubicacionId,
+  valores,
+  onListo,
+  onCancelar,
+}: {
+  clienteId: string;
+  ubicacionId?: string;
+  valores?: UbicacionValores;
+  onListo?: () => void;
+  onCancelar?: () => void;
+}) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [lat, setLat] = useState<number | null>(null);
-  const [lng, setLng] = useState<number | null>(null);
+  const [lat, setLat] = useState<number | null>(valores?.lat ?? null);
+  const [lng, setLng] = useState<number | null>(valores?.lng ?? null);
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -39,15 +60,17 @@ export function UbicacionForm({ clienteId }: { clienteId: string }) {
 
     setEnviando(true);
     const supabase = createClient();
-    const { error: errorDb } = await supabase.from("ubicaciones").insert({
-      cliente_id: clienteId,
+    const fila = {
       nombre: parseo.data.nombre || null,
       direccion: parseo.data.direccion || null,
       ciudad: parseo.data.ciudad || null,
       referencia: parseo.data.referencia || null,
       lat: parseo.data.lat ?? null,
       lng: parseo.data.lng ?? null,
-    });
+    };
+    const { error: errorDb } = ubicacionId
+      ? await supabase.from("ubicaciones").update(fila).eq("id", ubicacionId)
+      : await supabase.from("ubicaciones").insert({ ...fila, cliente_id: clienteId });
     setEnviando(false);
 
     if (errorDb) return setError("No se pudo guardar la ubicación");
@@ -55,12 +78,13 @@ export function UbicacionForm({ clienteId }: { clienteId: string }) {
     formRef.current?.reset();
     setLat(null);
     setLng(null);
+    onListo?.();
     router.refresh();
   }
 
   return (
     <form ref={formRef} onSubmit={manejarEnvio} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
-      <p className="text-sm font-medium text-marino">Agregar ubicación</p>
+      <p className="text-sm font-medium text-marino">{ubicacionId ? "Editar ubicación" : "Agregar ubicación"}</p>
 
       <SelectorUbicacionMapa lat={lat} lng={lng} onCambiar={(nuevoLat, nuevoLng) => {
         setLat(nuevoLat);
@@ -71,18 +95,26 @@ export function UbicacionForm({ clienteId }: { clienteId: string }) {
         <input
           name="nombre"
           placeholder="Nombre (ej.: Casa central)"
+          defaultValue={valores?.nombre ?? ""}
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
         />
-        <input name="ciudad" placeholder="Ciudad" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base" />
+        <input
+          name="ciudad"
+          placeholder="Ciudad"
+          defaultValue={valores?.ciudad ?? ""}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
       </div>
       <input
         name="direccion"
         placeholder="Dirección"
+        defaultValue={valores?.direccion ?? ""}
         className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
       />
       <input
         name="referencia"
         placeholder="Referencia"
+        defaultValue={valores?.referencia ?? ""}
         className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
       />
 
@@ -92,13 +124,20 @@ export function UbicacionForm({ clienteId }: { clienteId: string }) {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-11 rounded-lg bg-marino px-6 text-sm font-semibold text-white disabled:opacity-60"
-      >
-        {enviando ? "Guardando..." : "Agregar"}
-      </button>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={enviando}
+          className="h-11 rounded-lg bg-marino px-6 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          {enviando ? "Guardando..." : ubicacionId ? "Guardar cambios" : "Agregar"}
+        </button>
+        {onCancelar && (
+          <button type="button" onClick={onCancelar} className="h-11 rounded-lg px-3 text-sm font-medium text-texto-secundario">
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 }
