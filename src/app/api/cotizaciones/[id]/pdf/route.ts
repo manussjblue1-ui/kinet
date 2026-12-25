@@ -53,46 +53,52 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     logoUrl = logoFirmado?.signedUrl ?? null;
   }
 
-  const buffer = await renderToBuffer(
-    CotizacionPdf({
-      organizacion: {
-        nombre: organizacion.nombre,
-        ruc: organizacion.ruc,
-        telefono: organizacion.telefono,
-        correo: organizacion.correo,
-        direccion: organizacion.direccion,
-        eslogan: organizacion.eslogan,
-        logoUrl,
-        firmanteNombre: organizacion.firmante_nombre,
-        firmanteCargo: organizacion.firmante_cargo,
-      },
-      cotizacion: {
-        codigo: cotizacion.codigo,
-        fecha: cotizacion.fecha,
-        atencion: cotizacion.atencion,
-        textoIntro: cotizacion.texto_intro,
-        descuentoPct: cotizacion.descuento_pct,
-        descuentoMotivo: cotizacion.descuento_motivo,
-        validezDias: cotizacion.validez_dias,
-        condicionPago: cotizacion.condicion_pago,
-        entrega: cotizacion.entrega,
-        observaciones: cotizacion.observaciones,
-        subtotalGs: cotizacion.subtotal_gs,
-        descuentoGs: cotizacion.descuento_gs,
-        totalGs: cotizacion.total_gs,
-      },
-      cliente: { nombre: cliente.nombre, ruc: cliente.ruc },
-      ubicacion,
-      items: (items ?? []).map((item) => ({
-        descripcion: item.descripcion,
-        plazoEntrega: item.plazo_entrega,
-        cantidad: item.cantidad,
-        unidad: item.unidad,
-        precioUnitGs: item.precio_unit_gs,
-        totalLineaGs: item.total_linea_gs,
-      })),
-    }),
-  );
+  let buffer: Buffer;
+  try {
+    buffer = await renderToBuffer(
+      CotizacionPdf({
+        organizacion: {
+          nombre: organizacion.nombre,
+          ruc: organizacion.ruc,
+          telefono: organizacion.telefono,
+          correo: organizacion.correo,
+          direccion: organizacion.direccion,
+          eslogan: organizacion.eslogan,
+          logoUrl,
+          firmanteNombre: organizacion.firmante_nombre,
+          firmanteCargo: organizacion.firmante_cargo,
+        },
+        cotizacion: {
+          codigo: cotizacion.codigo,
+          fecha: cotizacion.fecha,
+          atencion: cotizacion.atencion,
+          textoIntro: cotizacion.texto_intro,
+          descuentoPct: cotizacion.descuento_pct,
+          descuentoMotivo: cotizacion.descuento_motivo,
+          validezDias: cotizacion.validez_dias,
+          condicionPago: cotizacion.condicion_pago,
+          entrega: cotizacion.entrega,
+          observaciones: cotizacion.observaciones,
+          subtotalGs: cotizacion.subtotal_gs,
+          descuentoGs: cotizacion.descuento_gs,
+          totalGs: cotizacion.total_gs,
+        },
+        cliente: { nombre: cliente.nombre, ruc: cliente.ruc },
+        ubicacion,
+        items: (items ?? []).map((item) => ({
+          descripcion: item.descripcion,
+          plazoEntrega: item.plazo_entrega,
+          cantidad: item.cantidad,
+          unidad: item.unidad,
+          precioUnitGs: item.precio_unit_gs,
+          totalLineaGs: item.total_linea_gs,
+        })),
+      }),
+    );
+  } catch (e) {
+    const mensaje = e instanceof Error ? e.message : "Error desconocido";
+    return NextResponse.json({ error: `No se pudo generar el PDF: ${mensaje}` }, { status: 500 });
+  }
 
   const ruta = `${cotizacion.organizacion_id}/${cotizacion.id}.pdf`;
   const { error: errorSubida } = await supabase.storage

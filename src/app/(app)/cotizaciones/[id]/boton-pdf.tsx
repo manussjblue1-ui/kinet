@@ -15,8 +15,8 @@ export function BotonPdf({ id, codigo }: { id: string; codigo: string }) {
       const datos = await respuesta.json();
       if (!respuesta.ok) throw new Error(datos?.error ?? "Error al generar el PDF");
       setEnlace(datos.url);
-    } catch {
-      setError("No se pudo generar el PDF. Intentá de nuevo.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo generar el PDF. Intentá de nuevo.");
     } finally {
       setGenerando(false);
     }
