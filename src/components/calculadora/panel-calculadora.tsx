@@ -40,8 +40,12 @@ export function PanelCalculadora({
 }) {
   const [vista, setVista] = useState<Vista>("nuevo");
   const [items, setItems] = useState<CalculoItem[]>([]);
+  const [modo, setModo] = useState<"manual" | "material">("manual");
   const [descripcionInput, setDescripcionInput] = useState("");
   const [montoInput, setMontoInput] = useState("");
+  const [costoInput, setCostoInput] = useState("");
+  const [gananciaPctInput, setGananciaPctInput] = useState("");
+  const [incluirIva, setIncluirIva] = useState(false);
   const [nombre, setNombre] = useState("");
   const [clienteId, setClienteId] = useState("");
   const [cotizaciones, setCotizaciones] = useState<CotizacionOpcion[] | null>(null);
@@ -56,7 +60,14 @@ export function PanelCalculadora({
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  const total = items.reduce((acc, i) => acc + i.montoGs, 0);
+  const subtotal = items.reduce((acc, i) => acc + i.montoGs, 0);
+  const ivaGs = incluirIva ? Math.round(subtotal * 0.1) : 0;
+  const totalFinal = subtotal + ivaGs;
+
+  const costoNum = Number(costoInput) || 0;
+  const gananciaPctNum = Number(gananciaPctInput) || 0;
+  const gananciaGsPreview = Math.round(costoNum * (gananciaPctNum / 100));
+  const precioFinalPreview = costoNum + gananciaGsPreview;
 
   if (!abierto) return null;
 
@@ -68,12 +79,32 @@ export function PanelCalculadora({
     setMontoInput("");
   }
 
+  function agregarMaterial() {
+    if (!costoNum || costoNum <= 0 || precioFinalPreview <= 0) return;
+    setItems((prev) => [
+      ...prev,
+      {
+        descripcion: descripcionInput.trim(),
+        montoGs: precioFinalPreview,
+        costoGs: costoNum,
+        gananciaPct: gananciaPctNum,
+      },
+    ]);
+    setDescripcionInput("");
+    setCostoInput("");
+    setGananciaPctInput("");
+  }
+
   function quitarItem(indice: number) {
     setItems((prev) => prev.filter((_, i) => i !== indice));
   }
 
   function limpiarTodo() {
     setItems([]);
+    setModo("manual");
+    setCostoInput("");
+    setGananciaPctInput("");
+    setIncluirIva(false);
     setNombre("");
     setClienteId("");
     setCotizaciones(null);
@@ -117,7 +148,7 @@ export function PanelCalculadora({
       cotizacion_id: parseo.data.cotizacionId ?? null,
       nombre: parseo.data.nombre || null,
       items: parseo.data.items,
-      total_gs: parseo.data.items.reduce((acc, i) => acc + i.montoGs, 0),
+      total_gs: totalFinal,
     });
     setGuardando(false);
 
@@ -195,15 +226,51 @@ export function PanelCalculadora({
         {vista === "nuevo" ? (
           <div className="mx-auto max-w-md space-y-4">
             <div className="rounded-xl bg-marino p-4 text-white">
-              <p className="text-sm text-white/80">Total</p>
-              <p className="text-3xl font-bold">{formatearGs(total)}</p>
+              {incluirIva ? (
+                <>
+                  <div className="flex items-center justify-between text-sm text-white/80">
+                    <span>Subtotal</span>
+                    <span>{formatearGs(subtotal)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm text-white/80">
+                    <span>IVA (10%)</span>
+                    <span>{formatearGs(ivaGs)}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between border-t border-white/20 pt-1">
+                    <span className="text-sm text-white/80">Total</span>
+                    <span className="text-2xl font-bold">{formatearGs(totalFinal)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-white/80">Total</p>
+                  <p className="text-3xl font-bold">{formatearGs(totalFinal)}</p>
+                </>
+              )}
             </div>
+
+            <label className="flex min-h-[32px] items-center gap-2 text-xs text-texto-secundario">
+              <input
+                type="checkbox"
+                checked={incluirIva}
+                onChange={(e) => setIncluirIva(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              Agregar IVA (10%) al total final
+            </label>
 
             {items.length > 0 && (
               <ul className="divide-y divide-slate-100 rounded-xl bg-white px-4 shadow-sm">
                 {items.map((it, idx) => (
                   <li key={idx} className="flex items-center justify-between gap-2 py-2.5 text-sm">
-                    <span className="min-w-0 truncate text-marino">{it.descripcion || "Ítem"}</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-marino">{it.descripcion || "Ítem"}</p>
+                      {it.costoGs != null && (
+                        <p className="truncate text-[11px] text-texto-secundario">
+                          Costo {formatearGs(it.costoGs)} + {it.gananciaPct}% gcia.
+                        </p>
+                      )}
+                    </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <span className="font-medium text-marino">{formatearGs(it.montoGs)}</span>
                       <button type="button" onClick={() => quitarItem(idx)} aria-label="Quitar ítem" className="text-red-500">
@@ -217,39 +284,103 @@ export function PanelCalculadora({
               </ul>
             )}
 
-            <div className="flex gap-2 rounded-xl bg-white p-3 shadow-sm">
-              <input
-                value={descripcionInput}
-                onChange={(e) => setDescripcionInput(e.target.value)}
-                placeholder="Descripción (opcional)"
-                className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm"
-              />
-              <input
-                value={montoInput}
-                onChange={(e) => setMontoInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    agregarItem();
-                  }
-                }}
-                type="number"
-                min="1"
-                step="1"
-                placeholder="Monto"
-                className="h-11 w-28 shrink-0 rounded-lg border border-slate-200 px-3 text-sm"
-              />
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={agregarItem}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amarillo text-marino"
-                aria-label="Agregar ítem"
+                onClick={() => setModo("manual")}
+                className={`flex min-h-[40px] flex-1 items-center justify-center rounded-lg text-sm font-medium ${modo === "manual" ? "bg-marino text-white" : "bg-white text-texto-secundario shadow-sm"}`}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                  <path d="M12 5v14 M5 12h14" />
-                </svg>
+                Ítem manual
+              </button>
+              <button
+                type="button"
+                onClick={() => setModo("material")}
+                className={`flex min-h-[40px] flex-1 items-center justify-center rounded-lg text-sm font-medium ${modo === "material" ? "bg-marino text-white" : "bg-white text-texto-secundario shadow-sm"}`}
+              >
+                Material (con ganancia)
               </button>
             </div>
+
+            {modo === "manual" ? (
+              <div className="flex gap-2 rounded-xl bg-white p-3 shadow-sm">
+                <input
+                  value={descripcionInput}
+                  onChange={(e) => setDescripcionInput(e.target.value)}
+                  placeholder="Descripción (opcional)"
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm"
+                />
+                <input
+                  value={montoInput}
+                  onChange={(e) => setMontoInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      agregarItem();
+                    }
+                  }}
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Monto"
+                  className="h-11 w-28 shrink-0 rounded-lg border border-slate-200 px-3 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={agregarItem}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amarillo text-marino"
+                  aria-label="Agregar ítem"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                    <path d="M12 5v14 M5 12h14" />
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-xl bg-white p-3 shadow-sm">
+                <input
+                  value={descripcionInput}
+                  onChange={(e) => setDescripcionInput(e.target.value)}
+                  placeholder="Descripción del material (opcional)"
+                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                />
+                <div className="flex gap-2">
+                  <input
+                    value={costoInput}
+                    onChange={(e) => setCostoInput(e.target.value)}
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Costo"
+                    className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm"
+                  />
+                  <input
+                    value={gananciaPctInput}
+                    onChange={(e) => setGananciaPctInput(e.target.value)}
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="% Ganancia"
+                    className="h-11 w-28 shrink-0 rounded-lg border border-slate-200 px-3 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={agregarMaterial}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amarillo text-marino"
+                    aria-label="Agregar material"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="M12 5v14 M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
+                {costoNum > 0 && (
+                  <p className="text-xs text-texto-secundario">
+                    Ganancia: <span className="font-medium text-marino">{formatearGs(gananciaGsPreview)}</span> · Precio final:{" "}
+                    <span className="font-medium text-marino">{formatearGs(precioFinalPreview)}</span>
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="space-y-2 rounded-xl bg-white p-3 shadow-sm">
               <input
@@ -342,7 +473,14 @@ export function PanelCalculadora({
                       <ul className="divide-y divide-slate-100">
                         {g.items.map((it, idx) => (
                           <li key={idx} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-                            <span className="min-w-0 truncate text-texto-secundario">{it.descripcion || "Ítem"}</span>
+                            <div className="min-w-0">
+                              <p className="truncate text-texto-secundario">{it.descripcion || "Ítem"}</p>
+                              {it.costoGs != null && (
+                                <p className="truncate text-[11px] text-texto-secundario/70">
+                                  Costo {formatearGs(it.costoGs)} + {it.gananciaPct}% gcia.
+                                </p>
+                              )}
+                            </div>
                             <span className="shrink-0 text-marino">{formatearGs(it.montoGs)}</span>
                           </li>
                         ))}

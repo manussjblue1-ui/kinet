@@ -12,7 +12,7 @@ type TipoCatalogoItem = "servicio" | "mano_obra" | "repuesto";
 type TipoServicio = "instalacion" | "mantenimiento" | "reparacion" | "diagnostico" | "otro";
 type EstadoServicio = "pendiente" | "en_curso" | "completado" | "cancelado";
 type TipoEgreso = "material" | "operativo";
-export type CalculoItem = { descripcion: string; montoGs: number };
+export type CalculoItem = { descripcion: string; montoGs: number; costoGs?: number; gananciaPct?: number };
 
 export type Database = {
   public: {
