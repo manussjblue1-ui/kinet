@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   description: "Gestión de clientes, stock y presupuestos de KINET EAS.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icons/icon.svg",
-    apple: "/icons/icon.svg",
+    icon: "/icons/icon-512.png",
+    apple: "/icons/icon-512.png",
   },
 };
 

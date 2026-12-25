@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validaciones/auth";
@@ -46,7 +47,10 @@ export default function PaginaLogin() {
     <main className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-marino">KINET EAS</h1>
+          <Image src="/icons/marca.png" alt="" width={72} height={56} priority aria-hidden="true" className="mx-auto" />
+          <h1 className="mt-2 text-2xl font-bold text-marino">
+            KINET <span className="text-amarillo">EAS</span>
+          </h1>
           <p className="mt-1 text-sm text-texto-secundario">Energía y respaldo continuo</p>
         </div>
 
