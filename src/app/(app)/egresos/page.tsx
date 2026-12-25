@@ -25,7 +25,7 @@ export default async function PaginaEgresos({
   if (esAdmin) {
     const { data } = await supabase
       .from("egresos")
-      .select("id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor")
+      .select("id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
       .is("servicio_id", null)
       .order("fecha", { ascending: false })
       .range(desde, hasta);

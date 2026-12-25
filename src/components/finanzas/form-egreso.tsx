@@ -10,17 +10,31 @@ export interface CategoriaEgresoOpcion {
   nombre: string;
 }
 
+export interface EgresoValores {
+  tipo: "material" | "operativo";
+  categoriaId: string;
+  descripcion: string;
+  montoGs: number;
+  fecha: string;
+  proveedor: string;
+  nroFactura: string;
+}
+
 export function FormEgreso({
   servicioId,
+  egresoId,
+  valores,
   categorias,
   onListo,
 }: {
   servicioId?: string;
+  egresoId?: string;
+  valores?: EgresoValores;
   categorias: CategoriaEgresoOpcion[];
   onListo: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [tipo, setTipo] = useState<"material" | "operativo">("operativo");
+  const [tipo, setTipo] = useState<"material" | "operativo">(valores?.tipo ?? "operativo");
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -48,9 +62,7 @@ export function FormEgreso({
 
     setEnviando(true);
     const supabase = createClient();
-    // Igual que con cobros: el operador carga pero no lee (RLS), así que no pedimos .select().
-    const { error: errorDb } = await supabase.from("egresos").insert({
-      servicio_id: servicioId ?? null,
+    const fila = {
       tipo: parseo.data.tipo,
       categoria_id: parseo.data.categoriaId ?? null,
       descripcion: parseo.data.descripcion || null,
@@ -58,14 +70,23 @@ export function FormEgreso({
       fecha: parseo.data.fecha,
       proveedor: parseo.data.proveedor || null,
       nro_factura: parseo.data.nroFactura || null,
-    });
+    };
+    // Al crear, igual que con cobros: el operador carga pero no lee (RLS), así que no pedimos
+    // .select(). Editar/borrar ya es solo para admin.
+    const { error: errorDb } = egresoId
+      ? await supabase.from("egresos").update(fila).eq("id", egresoId)
+      : await supabase.from("egresos").insert({ ...fila, servicio_id: servicioId ?? null });
     setEnviando(false);
 
-    if (errorDb) return setError("No se pudo registrar el gasto");
+    if (errorDb) return setError("No se pudo guardar el gasto");
 
     formRef.current?.reset();
-    setOk(true);
-    setTimeout(onListo, 800);
+    if (egresoId) {
+      onListo();
+    } else {
+      setOk(true);
+      setTimeout(onListo, 800);
+    }
   }
 
   if (ok) return <p className="rounded-lg bg-green-50 p-3 text-xs font-medium text-green-700">Gasto registrado.</p>;
@@ -82,7 +103,12 @@ export function FormEgreso({
           <option value="material">Material</option>
           <option value="operativo">Operativo</option>
         </select>
-        <select name="categoriaId" className="h-10 rounded-lg border border-slate-200 px-2 text-sm" disabled={categoriasDelTipo.length === 0}>
+        <select
+          name="categoriaId"
+          defaultValue={valores?.categoriaId ?? ""}
+          className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
+          disabled={categoriasDelTipo.length === 0}
+        >
           <option value="">Sin categoría</option>
           {categoriasDelTipo.map((c) => (
             <option key={c.id} value={c.id}>
@@ -92,7 +118,12 @@ export function FormEgreso({
         </select>
       </div>
 
-      <input name="descripcion" placeholder="Descripción" className="h-10 w-full rounded-lg border border-slate-200 px-2 text-sm" />
+      <input
+        name="descripcion"
+        placeholder="Descripción"
+        defaultValue={valores?.descripcion ?? ""}
+        className="h-10 w-full rounded-lg border border-slate-200 px-2 text-sm"
+      />
 
       <div className="grid grid-cols-2 gap-2">
         <input
@@ -102,20 +133,31 @@ export function FormEgreso({
           step="1"
           required
           placeholder="Monto (Gs.)"
+          defaultValue={valores?.montoGs ?? ""}
           className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
         />
         <input
           name="fecha"
           type="date"
           required
-          defaultValue={new Date().toISOString().slice(0, 10)}
+          defaultValue={valores?.fecha ?? new Date().toISOString().slice(0, 10)}
           className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <input name="proveedor" placeholder="Proveedor" className="h-10 rounded-lg border border-slate-200 px-2 text-sm" />
-        <input name="nroFactura" placeholder="N° de factura" className="h-10 rounded-lg border border-slate-200 px-2 text-sm" />
+        <input
+          name="proveedor"
+          placeholder="Proveedor"
+          defaultValue={valores?.proveedor ?? ""}
+          className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
+        />
+        <input
+          name="nroFactura"
+          placeholder="N° de factura"
+          defaultValue={valores?.nroFactura ?? ""}
+          className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
+        />
       </div>
 
       {error && (
@@ -130,7 +172,7 @@ export function FormEgreso({
           disabled={enviando}
           className="h-9 rounded-lg bg-marino px-4 text-xs font-semibold text-white disabled:opacity-60"
         >
-          {enviando ? "Guardando..." : "Guardar gasto"}
+          {enviando ? "Guardando..." : egresoId ? "Guardar cambios" : "Guardar gasto"}
         </button>
         <button type="button" onClick={onListo} className="h-9 rounded-lg px-3 text-xs font-medium text-texto-secundario">
           Cancelar
