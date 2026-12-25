@@ -1,9 +1,17 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { hoyParaguay } from "@/lib/calculo/fechas";
-import { clasificarUrgencia, type UrgenciaMantenimiento } from "@/lib/calculo/mantenimiento";
+import {
+  clasificarUrgencia,
+  colorPorDiasRestantes,
+  HEX_COLOR_MANTENIMIENTO,
+  type UrgenciaMantenimiento,
+  type ColorMantenimiento,
+} from "@/lib/calculo/mantenimiento";
 import { FilaMantenimiento } from "./fila-mantenimiento";
 import { NuevoMantenimientoForm } from "./nuevo-mantenimiento-form";
+import { MapaMantenimientosCliente } from "./mapa-cliente";
+import type { MarcadorMantenimiento } from "@/components/mapa/mapa-mantenimientos";
 
 const LIMITE = 300;
 const LIMITE_HISTORIAL = 200;
@@ -17,7 +25,7 @@ const TITULO_GRUPO: Record<UrgenciaMantenimiento, string> = {
 
 const ORDEN_GRUPOS: UrgenciaMantenimiento[] = ["vencido", "proximo", "cercano", "lejano"];
 
-type Vista = "proximos" | "historial";
+type Vista = "proximos" | "historial" | "mapa";
 
 export default async function PaginaMantenimientos({
   searchParams,
@@ -25,10 +33,15 @@ export default async function PaginaMantenimientos({
   searchParams: Promise<{ vista?: string; desde?: string; hasta?: string }>;
 }) {
   const { vista: vistaParam, desde, hasta } = await searchParams;
-  const vista: Vista = vistaParam === "historial" ? "historial" : "proximos";
+  const vista: Vista = vistaParam === "historial" ? "historial" : vistaParam === "mapa" ? "mapa" : "proximos";
   const supabase = await createClient();
   const hoy = hoyParaguay();
-  const contenido = vista === "proximos" ? await VistaProximos(supabase, hoy) : await VistaHistorial(supabase, desde, hasta);
+  const contenido =
+    vista === "proximos"
+      ? await VistaProximos(supabase, hoy)
+      : vista === "historial"
+        ? await VistaHistorial(supabase, desde, hasta)
+        : await VistaMapa(supabase, hoy);
 
   const [{ data: clientes }, { data: ubicaciones }, { data: equipos }] = await Promise.all([
     supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
@@ -46,6 +59,9 @@ export default async function PaginaMantenimientos({
           </PestañaVista>
           <PestañaVista vista="historial" actual={vista}>
             Historial
+          </PestañaVista>
+          <PestañaVista vista="mapa" actual={vista}>
+            Mapa
           </PestañaVista>
         </div>
       </div>
@@ -242,6 +258,73 @@ async function VistaHistorial(supabase: Supabase, desde?: string, hasta?: string
             </li>
           ))}
         </ul>
+      )}
+    </>
+  );
+}
+
+const ETIQUETA_COLOR: Record<ColorMantenimiento, string> = {
+  rojo: "7 días o menos",
+  naranja: "8 a 15 días",
+  amarillo: "16 a 45 días",
+  verde: "Más de 45 días",
+};
+
+async function VistaMapa(supabase: Supabase, hoy: string) {
+  const { data: equipos } = await supabase
+    .from("equipos")
+    .select("id, ubicacion_id, marca, modelo, proximo_mantenimiento")
+    .eq("activo", true)
+    .not("proximo_mantenimiento", "is", null)
+    .limit(LIMITE);
+
+  const idsUbicacion = [...new Set((equipos ?? []).map((e) => e.ubicacion_id))];
+  const { data: ubicaciones } =
+    idsUbicacion.length > 0
+      ? await supabase.from("ubicaciones").select("id, cliente_id, nombre, direccion, lat, lng").in("id", idsUbicacion)
+      : { data: [] };
+
+  const idsCliente = [...new Set((ubicaciones ?? []).map((u) => u.cliente_id))];
+  const { data: clientes } =
+    idsCliente.length > 0 ? await supabase.from("clientes").select("id, nombre").in("id", idsCliente) : { data: [] };
+
+  const mapaUbicacion = new Map((ubicaciones ?? []).map((u) => [u.id, u]));
+  const mapaCliente = new Map((clientes ?? []).map((c) => [c.id, c.nombre]));
+
+  const marcadores: MarcadorMantenimiento[] = [];
+  for (const equipo of equipos ?? []) {
+    const ubicacion = mapaUbicacion.get(equipo.ubicacion_id);
+    if (!ubicacion || ubicacion.lat == null || ubicacion.lng == null || !equipo.proximo_mantenimiento) continue;
+    marcadores.push({
+      id: equipo.id,
+      lat: ubicacion.lat,
+      lng: ubicacion.lng,
+      color: colorPorDiasRestantes(equipo.proximo_mantenimiento, hoy),
+      clienteId: ubicacion.cliente_id,
+      clienteNombre: mapaCliente.get(ubicacion.cliente_id) ?? "Cliente",
+      equipoEtiqueta: [equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "Equipo",
+      ubicacionEtiqueta: ubicacion.nombre || ubicacion.direccion || "Ubicación",
+      proximoMantenimiento: equipo.proximo_mantenimiento,
+    });
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-texto-secundario">
+        {(Object.keys(ETIQUETA_COLOR) as ColorMantenimiento[]).map((color) => (
+          <span key={color} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: HEX_COLOR_MANTENIMIENTO[color] }} />
+            {ETIQUETA_COLOR[color]}
+          </span>
+        ))}
+      </div>
+
+      {marcadores.length === 0 ? (
+        <p className="py-8 text-center text-sm text-texto-secundario">
+          No hay equipos con ubicación marcada en el mapa y fecha de mantenimiento cargada.
+        </p>
+      ) : (
+        <MapaMantenimientosCliente marcadores={marcadores} />
       )}
     </>
   );

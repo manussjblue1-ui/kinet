@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clasificarUrgencia, describirDias } from "./mantenimiento";
+import { clasificarUrgencia, describirDias, colorPorDiasRestantes } from "./mantenimiento";
 
 const HOY = "2026-06-15";
 
@@ -32,5 +32,23 @@ describe("describirDias", () => {
   it("pasado", () => {
     expect(describirDias("2026-06-14", HOY)).toBe("Vencido hace 1 día");
     expect(describirDias("2026-06-05", HOY)).toBe("Vencido hace 10 días");
+  });
+});
+
+describe("colorPorDiasRestantes", () => {
+  it("vencido o hasta 7 días es rojo", () => {
+    expect(colorPorDiasRestantes("2026-06-14", HOY)).toBe("rojo");
+    expect(colorPorDiasRestantes("2026-06-22", HOY)).toBe("rojo");
+  });
+  it("entre 8 y 15 días es naranja", () => {
+    expect(colorPorDiasRestantes("2026-06-23", HOY)).toBe("naranja");
+    expect(colorPorDiasRestantes("2026-06-30", HOY)).toBe("naranja");
+  });
+  it("entre 16 y 45 días es amarillo", () => {
+    expect(colorPorDiasRestantes("2026-07-01", HOY)).toBe("amarillo");
+    expect(colorPorDiasRestantes("2026-07-30", HOY)).toBe("amarillo");
+  });
+  it("más de 45 días es verde", () => {
+    expect(colorPorDiasRestantes("2026-07-31", HOY)).toBe("verde");
   });
 });

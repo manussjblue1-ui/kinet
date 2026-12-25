@@ -26,3 +26,21 @@ export function describirDias(proximoMantenimiento: string, hoyIso: string): str
   const vencidos = Math.abs(dias);
   return `Vencido hace ${vencidos} día${vencidos === 1 ? "" : "s"}`;
 }
+
+export type ColorMantenimiento = "rojo" | "naranja" | "amarillo" | "verde";
+
+/** Color del marcador en el mapa según los días que faltan para el próximo mantenimiento. */
+export function colorPorDiasRestantes(proximoMantenimiento: string, hoyIso: string): ColorMantenimiento {
+  const dias = diferenciaDias(proximoMantenimiento, hoyIso);
+  if (dias <= 7) return "rojo";
+  if (dias <= 15) return "naranja";
+  if (dias <= 45) return "amarillo";
+  return "verde";
+}
+
+export const HEX_COLOR_MANTENIMIENTO: Record<ColorMantenimiento, string> = {
+  rojo: "#ef4444",
+  naranja: "#f97316",
+  amarillo: "#eab308",
+  verde: "#22c55e",
+};
