@@ -38,11 +38,6 @@ export const ITEMS_NAV = [
     icono: <path d="M14.7 6.3a4 4 0 0 1-5.6 5.6l-6.1 6.1a2 2 0 0 0 2.8 2.8l6.1-6.1a4 4 0 0 1 5.6-5.6l-2.8 2.8-2-2 2.8-2.8Z" />,
   },
   {
-    href: "/egresos",
-    etiqueta: "Egresos",
-    icono: <path d="M12 2v20 M17 7a5 5 0 0 0-5-2c-2.5 0-5 1.2-5 3.5S9.5 12 12 12s5 1.2 5 3.5-2.5 3.5-5 3.5a5 5 0 0 1-5-2" />,
-  },
-  {
     href: "/finanzas",
     etiqueta: "Finanzas",
     icono: <path d="M4 19h16 M8 19v-6 M13 19v-10 M18 19v-4" />,
