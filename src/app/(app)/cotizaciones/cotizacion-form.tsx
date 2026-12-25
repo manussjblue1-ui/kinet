@@ -93,10 +93,10 @@ export function CotizacionForm({
   const resultado = useMemo(
     () =>
       calcularCotizacion(
-        items.map((i) => ({ cantidad: i.cantidad, precioUnitGs: i.precioUnitGs, ivaTipo: i.ivaTipo })),
+        itemsVisibles.map((i) => ({ cantidad: i.cantidad, precioUnitGs: i.precioUnitGs, ivaTipo: i.ivaTipo })),
         { preciosIncluyenIva: config.preciosIncluyenIva, descuentoPct, redondeoGs: config.redondeoGs },
       ),
-    [items, descuentoPct, config],
+    [itemsVisibles, descuentoPct, config],
   );
 
   const [errorClienteNuevo, setErrorClienteNuevo] = useState<string | null>(null);
@@ -191,7 +191,25 @@ export function CotizacionForm({
   function importarCalculo() {
     const calculo = calculos?.find((c) => c.id === calculoElegido);
     if (!calculo) return;
-    const nuevasFilas: FilaItem[] = calculo.items.map((it) => ({
+
+    const descripcionVisible = window.prompt(
+      "¿Cómo querés que aparezca este ítem en el presupuesto (y en el PDF)?",
+      calculo.nombre || "Mantenimiento",
+    );
+    if (descripcionVisible === null) return;
+
+    const filaVisible: FilaItem = {
+      clave: nuevaClave(),
+      catalogoItemId: "",
+      descripcion: descripcionVisible.trim() || "Mantenimiento",
+      plazoEntrega: "",
+      cantidad: 1,
+      unidad: "u.",
+      precioUnitGs: calculo.total_gs,
+      ivaTipo: "10",
+      ocultoEnPdf: false,
+    };
+    const filasOcultas: FilaItem[] = calculo.items.map((it) => ({
       clave: nuevaClave(),
       catalogoItemId: "",
       descripcion: it.descripcion || "Ítem",
@@ -204,7 +222,7 @@ export function CotizacionForm({
     }));
     setItems((prev) => {
       const primeraVacia = prev.length === 1 && !prev[0].descripcion && prev[0].precioUnitGs === 0;
-      return [...(primeraVacia ? [] : prev), ...nuevasFilas];
+      return [...(primeraVacia ? [] : prev), filaVisible, ...filasOcultas];
     });
     setMostrarImportar(false);
     setCalculoElegido("");
@@ -475,8 +493,8 @@ export function CotizacionForm({
                   Importar ítems
                 </button>
                 <p className="text-[11px] text-texto-secundario">
-                  Estos ítems quedan marcados como &quot;Oculto en PDF&quot;: vas a poder verlos y editarlos acá, pero
-                  en el PDF que recibe el cliente se juntan en una sola línea, sin el desglose.
+                  Se crea un ítem visible (el que va al PDF, con el total del cálculo como precio) y el desglose queda
+                  marcado como &quot;Oculto en PDF&quot;: solo es de referencia interna, no suma al total.
                 </p>
               </>
             )}

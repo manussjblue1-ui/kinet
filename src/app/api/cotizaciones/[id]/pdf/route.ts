@@ -48,23 +48,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   }
 
   // Los ítems marcados como "oculto_en_pdf" (ej. el desglose importado de la
-  // calculadora) no se listan uno por uno en el PDF del cliente: se juntan en
-  // una sola línea para no exponer el detalle interno de costos.
-  const itemsVisibles = (items ?? []).filter((i) => !i.oculto_en_pdf);
-  const itemsOcultos = (items ?? []).filter((i) => i.oculto_en_pdf);
-  const itemsParaPdf = [...itemsVisibles];
-  if (itemsOcultos.length > 0) {
-    const totalOcultos = itemsOcultos.reduce((acc, i) => acc + i.total_linea_gs, 0);
-    itemsParaPdf.push({
-      descripcion: "Servicios y materiales",
-      plazo_entrega: null,
-      cantidad: 1,
-      unidad: "u.",
-      precio_unit_gs: totalOcultos,
-      total_linea_gs: totalOcultos,
-      oculto_en_pdf: false,
-    });
-  }
+  // calculadora) son solo referencia interna: no van al PDF y no suman al
+  // total (eso ya lo excluye recalcular_cotizacion en la base de datos).
+  const itemsParaPdf = (items ?? []).filter((i) => !i.oculto_en_pdf);
 
   let logoUrl: string | null = null;
   if (organizacion.logo_path) {
