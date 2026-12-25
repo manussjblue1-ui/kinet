@@ -170,7 +170,8 @@ export type Database = {
           proximo_mantenimiento: string | null;
           notas: string | null;
           activo: boolean;
-          recordatorio_30_enviado: boolean;
+          recordatorio_15_enviado: boolean;
+          recordatorio_7_enviado: boolean;
           recordatorio_vencido_enviado: boolean;
           creado_en: string;
         };

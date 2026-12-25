@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarPush } from "@/lib/notificaciones/enviar-push";
 import { hoyParaguay } from "@/lib/calculo/fechas";
-import { clasificarUrgencia } from "@/lib/calculo/mantenimiento";
+import { diferenciaDias } from "@/lib/calculo/mantenimiento";
 
 export async function GET(request: Request) {
   if (process.env.CRON_SECRET) {
@@ -17,18 +17,21 @@ export async function GET(request: Request) {
 
   const { data: equipos } = await supabase
     .from("equipos")
-    .select("id, organizacion_id, ubicacion_id, marca, modelo, proximo_mantenimiento, recordatorio_30_enviado, recordatorio_vencido_enviado")
+    .select(
+      "id, organizacion_id, ubicacion_id, marca, modelo, proximo_mantenimiento, recordatorio_15_enviado, recordatorio_7_enviado, recordatorio_vencido_enviado",
+    )
     .eq("activo", true)
     .not("proximo_mantenimiento", "is", null);
 
   const pendientes = (equipos ?? [])
     .map((equipo) => {
-      const urgencia = clasificarUrgencia(equipo.proximo_mantenimiento!, hoy);
-      const avisar30 = urgencia === "proximo" && !equipo.recordatorio_30_enviado;
-      const avisarVencido = urgencia === "vencido" && !equipo.recordatorio_vencido_enviado;
-      return { equipo, avisar30, avisarVencido };
+      const dias = diferenciaDias(equipo.proximo_mantenimiento!, hoy);
+      const avisar15 = dias <= 15 && dias > 7 && !equipo.recordatorio_15_enviado;
+      const avisar7 = dias <= 7 && dias >= 0 && !equipo.recordatorio_7_enviado;
+      const avisarVencido = dias < 0 && !equipo.recordatorio_vencido_enviado;
+      return { equipo, avisar15, avisar7, avisarVencido };
     })
-    .filter((p) => p.avisar30 || p.avisarVencido);
+    .filter((p) => p.avisar15 || p.avisar7 || p.avisarVencido);
 
   if (pendientes.length === 0) {
     return NextResponse.json({ equiposNotificados: 0, pushesEnviados: 0 });
@@ -57,13 +60,17 @@ export async function GET(request: Request) {
   let pushesEnviados = 0;
   const idsSuscripcionExpirada = new Set<string>();
 
-  for (const { equipo, avisar30, avisarVencido } of pendientes) {
+  for (const { equipo, avisar15, avisar7, avisarVencido } of pendientes) {
     const ubicacion = mapaUbicacion.get(equipo.ubicacion_id);
     const nombreCliente = ubicacion ? mapaCliente.get(ubicacion.cliente_id) : undefined;
     const nombreEquipo = [equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "Equipo";
     const destino = [nombreCliente, ubicacion?.nombre || ubicacion?.direccion].filter(Boolean).join(" · ");
 
-    const titulo = avisarVencido ? "Mantenimiento vencido" : "Mantenimiento próximo a vencer";
+    const titulo = avisarVencido
+      ? "Mantenimiento vencido"
+      : avisar7
+        ? "Mantenimiento vence en 7 días o menos"
+        : "Mantenimiento vence en 15 días o menos";
     const cuerpo = `${nombreEquipo}${destino ? ` (${destino})` : ""} — ${equipo.proximo_mantenimiento}`;
 
     const suscripcionesOrg = suscripcionesPorOrg.get(equipo.organizacion_id) ?? [];
@@ -79,7 +86,8 @@ export async function GET(request: Request) {
     await supabase
       .from("equipos")
       .update({
-        recordatorio_30_enviado: avisar30 ? true : equipo.recordatorio_30_enviado,
+        recordatorio_15_enviado: avisar15 ? true : equipo.recordatorio_15_enviado,
+        recordatorio_7_enviado: avisar7 ? true : equipo.recordatorio_7_enviado,
         recordatorio_vencido_enviado: avisarVencido ? true : equipo.recordatorio_vencido_enviado,
       })
       .eq("id", equipo.id);

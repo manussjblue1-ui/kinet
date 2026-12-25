@@ -8,12 +8,12 @@ describe("clasificarUrgencia", () => {
     expect(clasificarUrgencia("2026-06-14", HOY)).toBe("vencido");
     expect(clasificarUrgencia("2025-01-01", HOY)).toBe("vencido");
   });
-  it("hoy y hasta 30 días es próximo", () => {
+  it("hoy y hasta 45 días es próximo", () => {
     expect(clasificarUrgencia("2026-06-15", HOY)).toBe("proximo");
-    expect(clasificarUrgencia("2026-07-15", HOY)).toBe("proximo");
+    expect(clasificarUrgencia("2026-07-30", HOY)).toBe("proximo");
   });
-  it("entre 31 y 90 días es cercano", () => {
-    expect(clasificarUrgencia("2026-07-16", HOY)).toBe("cercano");
+  it("entre 46 y 90 días es cercano", () => {
+    expect(clasificarUrgencia("2026-07-31", HOY)).toBe("cercano");
     expect(clasificarUrgencia("2026-09-13", HOY)).toBe("cercano");
   });
   it("más de 90 días es lejano", () => {

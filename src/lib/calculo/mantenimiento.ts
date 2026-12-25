@@ -1,9 +1,9 @@
 export type UrgenciaMantenimiento = "vencido" | "proximo" | "cercano" | "lejano";
 
-const DIAS_PROXIMO = 30;
+const DIAS_PROXIMO = 45;
 const DIAS_CERCANO = 90;
 
-function diferenciaDias(fechaIso: string, hoyIso: string): number {
+export function diferenciaDias(fechaIso: string, hoyIso: string): number {
   const fecha = new Date(`${fechaIso}T00:00:00`);
   const hoy = new Date(`${hoyIso}T00:00:00`);
   return Math.round((fecha.getTime() - hoy.getTime()) / 86_400_000);
