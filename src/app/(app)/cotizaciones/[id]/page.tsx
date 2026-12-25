@@ -6,7 +6,6 @@ import { CotizacionForm } from "../cotizacion-form";
 import { EstadoControls } from "./estado-controls";
 import { BotonPdf } from "./boton-pdf";
 import { BotonVolver } from "@/components/boton-volver";
-import { BotonFlotanteCalculadora } from "@/components/calculadora/boton-flotante-calculadora";
 
 const ETIQUETA_ESTADO = {
   borrador: "Borrador",
@@ -114,8 +113,6 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
     );
   }
 
-  const { data: clientes } = await supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500);
-
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
       <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} />
@@ -169,8 +166,6 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
         <p className="text-sm font-medium text-marino">PDF</p>
         <BotonPdf id={id} codigo={cotizacion.codigo} />
       </section>
-
-      <BotonFlotanteCalculadora clientes={clientes ?? []} />
     </div>
   );
 }
