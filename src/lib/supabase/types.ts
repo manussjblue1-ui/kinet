@@ -12,6 +12,7 @@ type TipoCatalogoItem = "servicio" | "mano_obra" | "repuesto";
 type TipoServicio = "instalacion" | "mantenimiento" | "reparacion" | "diagnostico" | "otro";
 type EstadoServicio = "pendiente" | "en_curso" | "completado" | "cancelado";
 type TipoEgreso = "material" | "operativo";
+export type CalculoItem = { descripcion: string; montoGs: number };
 
 export type Database = {
   public: {
@@ -303,6 +304,22 @@ export type Database = {
           precio_unit_gs: number;
         };
         Update: Partial<Database["public"]["Tables"]["cotizacion_items"]["Row"]>;
+        Relationships: [];
+      };
+      calculos: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          cotizacion_id: string | null;
+          nombre: string | null;
+          items: CalculoItem[];
+          total_gs: number;
+          creado_por: string | null;
+          creado_en: string;
+          actualizado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["calculos"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["calculos"]["Row"]>;
         Relationships: [];
       };
     };
