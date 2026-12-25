@@ -36,7 +36,10 @@ export function NuevoMantenimientoForm({
   const [mostrarForm, setMostrarForm] = useState(false);
   const [clienteId, setClienteId] = useState("");
   const [ubicacionId, setUbicacionId] = useState("");
+  const [equipoId, setEquipoId] = useState("");
   const [estado, setEstado] = useState<"completado" | "pendiente">("completado");
+  const [modeloNuevoEquipo, setModeloNuevoEquipo] = useState("");
+  const [creandoEquipo, setCreandoEquipo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -45,17 +48,43 @@ export function NuevoMantenimientoForm({
     [ubicaciones, clienteId],
   );
   const equiposDeLaUbicacion = useMemo(
-    () => equipos.filter((e) => !ubicacionId || e.ubicacionId === ubicacionId),
-    [equipos, ubicacionId],
+    () =>
+      ubicacionId
+        ? equipos.filter((e) => e.ubicacionId === ubicacionId)
+        : equipos.filter((e) => ubicacionesDelCliente.some((u) => u.id === e.ubicacionId)),
+    [equipos, ubicacionId, ubicacionesDelCliente],
   );
 
   function cerrar() {
     formRef.current?.reset();
     setClienteId("");
     setUbicacionId("");
+    setEquipoId("");
     setEstado("completado");
+    setModeloNuevoEquipo("");
     setError(null);
     setMostrarForm(false);
+  }
+
+  async function crearEquipoRapido() {
+    if (!modeloNuevoEquipo.trim() || !ubicacionId) return;
+    setCreandoEquipo(true);
+    setError(null);
+    const supabase = createClient();
+    const { data, error: errorDb } = await supabase
+      .from("equipos")
+      .insert({ ubicacion_id: ubicacionId, modelo: modeloNuevoEquipo.trim() })
+      .select("id")
+      .single();
+    setCreandoEquipo(false);
+
+    if (errorDb || !data) {
+      setError("No se pudo crear el equipo");
+      return;
+    }
+    setModeloNuevoEquipo("");
+    setEquipoId(data.id);
+    router.refresh();
   }
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
@@ -68,7 +97,7 @@ export function NuevoMantenimientoForm({
       return;
     }
 
-    const equipoIdElegido = (formData.get("equipoId") as string) || undefined;
+    const equipoIdElegido = equipoId || undefined;
     const parseo = servicioSchema.safeParse({
       ubicacionId: ubicacionId || undefined,
       equipoId: equipoIdElegido,
@@ -154,7 +183,10 @@ export function NuevoMantenimientoForm({
         </select>
         <select
           value={ubicacionId}
-          onChange={(e) => setUbicacionId(e.target.value)}
+          onChange={(e) => {
+            setUbicacionId(e.target.value);
+            setEquipoId("");
+          }}
           disabled={ubicacionesDelCliente.length === 0}
           className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
         >
@@ -167,7 +199,20 @@ export function NuevoMantenimientoForm({
         </select>
       </div>
 
-      <select name="equipoId" className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" disabled={equiposDeLaUbicacion.length === 0}>
+      {clienteId && ubicacionesDelCliente.length === 0 && (
+        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+          Este cliente no tiene ubicaciones cargadas. Este registro va a quedar en el historial, pero no va a poder
+          asociarse a un equipo ni aparecer en &quot;Próximos&quot; o el Mapa hasta que le cargues una ubicación desde
+          su ficha.
+        </p>
+      )}
+
+      <select
+        value={equipoId}
+        onChange={(e) => setEquipoId(e.target.value)}
+        className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
+        disabled={equiposDeLaUbicacion.length === 0}
+      >
         <option value="">Sin equipo específico</option>
         {equiposDeLaUbicacion.map((e) => (
           <option key={e.id} value={e.id}>
@@ -175,6 +220,31 @@ export function NuevoMantenimientoForm({
           </option>
         ))}
       </select>
+
+      {ubicacionId && equiposDeLaUbicacion.length === 0 && (
+        <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+          <p>
+            Esta ubicación todavía no tiene ningún equipo cargado. Sin un equipo, este mantenimiento no va a aparecer
+            en &quot;Próximos&quot; ni en el Mapa. Podés crear uno rápido acá mismo:
+          </p>
+          <div className="flex gap-2">
+            <input
+              value={modeloNuevoEquipo}
+              onChange={(e) => setModeloNuevoEquipo(e.target.value)}
+              placeholder="Modelo (ej.: Generador 15 kVA)"
+              className="h-9 flex-1 rounded-lg border border-slate-200 px-2 text-xs text-marino"
+            />
+            <button
+              type="button"
+              onClick={crearEquipoRapido}
+              disabled={creandoEquipo || !modeloNuevoEquipo.trim()}
+              className="h-9 shrink-0 rounded-lg bg-marino px-3 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {creandoEquipo ? "Creando..." : "Crear equipo"}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <select
