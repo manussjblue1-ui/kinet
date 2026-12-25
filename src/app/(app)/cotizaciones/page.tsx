@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { formatearGs } from "@/lib/calculo/formato";
 import { BotonEliminarCotizacion } from "./boton-eliminar-cotizacion";
+import { BannerTitulo } from "@/components/banner-titulo";
+import { Icono } from "@/components/nav-links";
 
 const POR_PAGINA = 20;
 
@@ -20,6 +22,13 @@ const ETIQUETA_ESTADO: Record<(typeof ESTADOS)[number], string> = {
   enviada: "Enviada",
   aceptada: "Aceptada",
   rechazada: "Rechazada",
+};
+
+const ICONO_ESTADO: Record<(typeof ESTADOS)[number], string> = {
+  borrador: "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z M14.5 5.5l3 3",
+  enviada: "M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+  aceptada: "M20 6 9 17l-5-5",
+  rechazada: "M18 6 6 18 M6 6l12 12",
 };
 
 export default async function PaginaCotizaciones({
@@ -58,15 +67,27 @@ export default async function PaginaCotizaciones({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-marino">Presupuestos</h1>
-        <Link
-          href="/cotizaciones/nueva"
-          className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
+      <div className="mb-4">
+        <BannerTitulo
+          icono={
+            <Icono>
+              <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M13 3v5h5 M9 13h6 M9 17h6" />
+            </Icono>
+          }
         >
-          Nuevo presupuesto
-        </Link>
+          Presupuestos
+        </BannerTitulo>
       </div>
+
+      <Link
+        href="/cotizaciones/nueva"
+        className="mb-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+          <path d="M12 5v14 M5 12h14" />
+        </svg>
+        Nuevo presupuesto
+      </Link>
 
       <form className="mb-3">
         <input
@@ -94,7 +115,7 @@ export default async function PaginaCotizaciones({
       ) : (
         <ul className="space-y-2">
           {cotizaciones.map((cot) => (
-            <li key={cot.id} className="flex items-center gap-1 rounded-xl bg-white shadow-sm">
+            <li key={cot.id} className="flex items-center gap-1 overflow-hidden rounded-xl border-l-4 border-amarillo bg-white shadow-sm">
               <Link
                 href={`/cotizaciones/${cot.id}`}
                 className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
@@ -103,11 +124,20 @@ export default async function PaginaCotizaciones({
                   <p className="truncate font-medium text-marino">
                     {cot.codigo} · {nombreCliente.get(cot.cliente_id) ?? "Cliente"}
                   </p>
-                  <p className="text-xs text-texto-secundario">{new Date(cot.fecha).toLocaleDateString("es-PY")}</p>
+                  <p className="flex items-center gap-1 text-xs text-texto-secundario">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0">
+                      <rect x="3" y="5" width="18" height="16" rx="2" />
+                      <path d="M3 10h18 M8 3v4 M16 3v4" />
+                    </svg>
+                    {new Date(cot.fecha).toLocaleDateString("es-PY")}
+                  </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="font-semibold text-marino">{formatearGs(cot.total_gs)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ESTILO_ESTADO[cot.estado]}`}>
+                  <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${ESTILO_ESTADO[cot.estado]}`}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                      <path d={ICONO_ESTADO[cot.estado]} />
+                    </svg>
                     {ETIQUETA_ESTADO[cot.estado]}
                   </span>
                 </div>

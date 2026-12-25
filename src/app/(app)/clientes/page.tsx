@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { BotonEliminarCliente } from "./boton-eliminar-cliente";
+import { BannerTitulo } from "@/components/banner-titulo";
+import { Icono } from "@/components/nav-links";
 
 const POR_PAGINA = 20;
 
@@ -31,15 +33,27 @@ export default async function PaginaClientes({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-marino">Clientes</h1>
-        <Link
-          href="/clientes/nuevo"
-          className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
+      <div className="mb-4">
+        <BannerTitulo
+          icono={
+            <Icono>
+              <path d="M17 20a4 4 0 0 0-10 0 M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M19 20a3 3 0 0 0-2.3-3.9 M16.3 4.2a4 4 0 0 1 0 7.6" />
+            </Icono>
+          }
         >
-          Nuevo cliente
-        </Link>
+          Clientes
+        </BannerTitulo>
       </div>
+
+      <Link
+        href="/clientes/nuevo"
+        className="mb-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+          <path d="M12 5v14 M5 12h14" />
+        </svg>
+        Nuevo cliente
+      </Link>
 
       <form className="mb-4">
         <input
@@ -56,7 +70,7 @@ export default async function PaginaClientes({
       ) : (
         <ul className="space-y-2">
           {clientes.map((cliente) => (
-            <li key={cliente.id} className="flex items-center gap-1 rounded-xl bg-white shadow-sm">
+            <li key={cliente.id} className="flex items-center gap-1 overflow-hidden rounded-xl border-l-4 border-amarillo bg-white shadow-sm">
               <Link
                 href={`/clientes/${cliente.id}`}
                 className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-slate-50"

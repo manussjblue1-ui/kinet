@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { formatearGs } from "@/lib/calculo/formato";
+import { BannerTitulo } from "@/components/banner-titulo";
+import { Icono } from "@/components/nav-links";
 
 const POR_PAGINA = 20;
 
@@ -37,17 +39,29 @@ export default async function PaginaCatalogo({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-marino">Stock</h1>
-        {esAdmin && (
-          <Link
-            href="/catalogo/nuevo"
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
-          >
-            Nuevo ítem
-          </Link>
-        )}
+      <div className="mb-4">
+        <BannerTitulo
+          icono={
+            <Icono>
+              <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />
+            </Icono>
+          }
+        >
+          Stock
+        </BannerTitulo>
       </div>
+
+      {esAdmin && (
+        <Link
+          href="/catalogo/nuevo"
+          className="mb-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+            <path d="M12 5v14 M5 12h14" />
+          </svg>
+          Nuevo ítem
+        </Link>
+      )}
 
       <form className="mb-4">
         <input
@@ -64,10 +78,10 @@ export default async function PaginaCatalogo({
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="overflow-hidden rounded-xl border-l-4 border-amarillo">
               <Link
                 href={esAdmin ? `/catalogo/${item.id}` : "#"}
-                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ${
+                className={`flex min-h-[44px] items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm ${
                   esAdmin ? "hover:bg-slate-50" : "cursor-default"
                 } ${!item.activo ? "opacity-50" : ""}`}
               >

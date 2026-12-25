@@ -26,7 +26,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-y-auto pb-24 md:pb-6">{children}</main>
       </div>
 
       <NavBarraInferior esAdmin={esAdmin} />

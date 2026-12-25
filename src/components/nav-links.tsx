@@ -58,7 +58,7 @@ export const ITEMS_NAV = [
   },
 ] as const;
 
-function Icono({ children }: { children: ReactNode }) {
+export function Icono({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -123,8 +123,8 @@ export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
 
       {masAbierto && (
         <div
-          className="fixed inset-x-0 bottom-16 z-50 rounded-t-2xl border-t border-slate-200 bg-white p-2 shadow-lg md:hidden"
-          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+          className="fixed inset-x-3 z-50 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg md:hidden"
+          style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
         >
           {resto.map((item) => (
             <Link
@@ -141,8 +141,8 @@ export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
       )}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="fixed inset-x-3 z-40 flex items-center justify-around rounded-2xl bg-marino px-1 py-1.5 shadow-lg md:hidden"
+        style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         aria-label="Navegación principal"
       >
         {principales.map((item) => (
@@ -159,11 +159,13 @@ export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
           <button
             type="button"
             onClick={() => setMasAbierto((v) => !v)}
-            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium ${
-              masAbierto || hayActivoEnResto ? "text-marino" : "text-texto-secundario"
+            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium ${
+              masAbierto || hayActivoEnResto ? "text-white" : "text-white/70"
             }`}
           >
-            <IconoMas />
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full ${masAbierto || hayActivoEnResto ? "bg-amarillo text-marino" : ""}`}>
+              <IconoMas />
+            </span>
             Más
           </button>
         )}
@@ -188,12 +190,14 @@ function EnlaceInferior({
     <Link
       href={href}
       onClick={onClick}
-      className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium ${
-        activo ? "text-marino" : "text-texto-secundario"
+      className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium ${
+        activo ? "text-white" : "text-white/70"
       }`}
       aria-current={activo ? "page" : undefined}
     >
-      {children}
+      <span className={`flex h-8 w-8 items-center justify-center rounded-full ${activo ? "bg-amarillo text-marino" : ""}`}>
+        {children}
+      </span>
       {etiqueta}
     </Link>
   );
