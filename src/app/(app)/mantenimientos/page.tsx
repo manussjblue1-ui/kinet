@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hoyParaguay } from "@/lib/calculo/fechas";
 import { clasificarUrgencia, type UrgenciaMantenimiento } from "@/lib/calculo/mantenimiento";
 import { FilaMantenimiento } from "./fila-mantenimiento";
+import { NuevoMantenimientoForm } from "./nuevo-mantenimiento-form";
 
 const LIMITE = 300;
 const LIMITE_HISTORIAL = 200;
@@ -29,11 +30,17 @@ export default async function PaginaMantenimientos({
   const hoy = hoyParaguay();
   const contenido = vista === "proximos" ? await VistaProximos(supabase, hoy) : await VistaHistorial(supabase, desde, hasta);
 
+  const [{ data: clientes }, { data: ubicaciones }, { data: equipos }] = await Promise.all([
+    supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
+    supabase.from("ubicaciones").select("id, cliente_id, nombre, direccion").limit(2000),
+    supabase.from("equipos").select("id, ubicacion_id, marca, modelo").eq("activo", true).limit(2000),
+  ]);
+
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-marino">Mantenimientos</h1>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <PestañaVista vista="proximos" actual={vista}>
             Próximos
           </PestañaVista>
@@ -42,6 +49,20 @@ export default async function PaginaMantenimientos({
           </PestañaVista>
         </div>
       </div>
+
+      <NuevoMantenimientoForm
+        clientes={clientes ?? []}
+        ubicaciones={(ubicaciones ?? []).map((u) => ({
+          id: u.id,
+          clienteId: u.cliente_id,
+          etiqueta: u.nombre || u.direccion || "Ubicación",
+        }))}
+        equipos={(equipos ?? []).map((e) => ({
+          id: e.id,
+          ubicacionId: e.ubicacion_id,
+          etiqueta: [e.marca, e.modelo].filter(Boolean).join(" ") || "Equipo",
+        }))}
+      />
 
       {contenido}
     </div>
