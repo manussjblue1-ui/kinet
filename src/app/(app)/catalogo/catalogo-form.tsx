@@ -15,6 +15,7 @@ interface ValoresIniciales {
   observacionesDefault: string[];
   plazoDefault: string;
   activo: boolean;
+  cantidadStock: number;
 }
 
 function leerFormulario(formData: FormData) {
@@ -34,6 +35,7 @@ function leerFormulario(formData: FormData) {
     observacionesDefault: observaciones,
     plazoDefault: formData.get("plazoDefault") ?? "",
     activo: formData.get("activo") === "on",
+    cantidadStock: Number(formData.get("cantidadStock") ?? 0),
   });
 }
 
@@ -72,6 +74,7 @@ export function CatalogoForm({
       observaciones_default: parseo.data.observacionesDefault,
       plazo_default: parseo.data.plazoDefault || null,
       activo: parseo.data.activo,
+      cantidad_stock: parseo.data.cantidadStock,
     };
 
     const { error: errorDb } = idParaEditar
@@ -162,6 +165,18 @@ export function CatalogoForm({
           </select>
         </Campo>
       </div>
+
+      <Campo etiqueta="Cantidad en stock">
+        <input
+          name="cantidadStock"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          defaultValue={valores?.cantidadStock ?? 0}
+          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+        />
+      </Campo>
 
       <Campo etiqueta="Observaciones por defecto (una por línea)">
         <textarea

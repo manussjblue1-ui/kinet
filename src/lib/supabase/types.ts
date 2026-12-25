@@ -116,6 +116,7 @@ export type Database = {
           observaciones_default: string[];
           plazo_default: string | null;
           activo: boolean;
+          cantidad_stock: number;
           creado_en: string;
           actualizado_en: string;
         };
@@ -322,10 +323,28 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["calculos"]["Row"]>;
         Relationships: [];
       };
+      movimientos_stock: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          catalogo_item_id: string;
+          cotizacion_id: string | null;
+          cantidad: number;
+          creado_por: string | null;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["movimientos_stock"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["movimientos_stock"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       recalcular_cotizacion: { Args: { p_id: string }; Returns: void };
+      descontar_stock: {
+        Args: { p_item_id: string; p_cantidad: number; p_cotizacion_id?: string | null };
+        Returns: void;
+      };
       cliente_es_nuevo: { Args: { p_cliente: string }; Returns: boolean };
       resumen_finanzas: {
         Args: { p_desde: string; p_hasta: string };
