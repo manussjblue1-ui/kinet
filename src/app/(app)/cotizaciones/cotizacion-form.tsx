@@ -8,6 +8,7 @@ import { formatearGs } from "@/lib/calculo/formato";
 import { cotizacionSchema } from "@/lib/validaciones/cotizaciones";
 import { clienteSchema } from "@/lib/validaciones/clientes";
 import type { CatalogoOpcion, ClienteOpcion, ConfiguracionDefecto, FilaItem, UbicacionOpcion } from "./tipos";
+import type { CalculoItem } from "@/lib/supabase/types";
 
 let contador = 0;
 function nuevaClave() {
@@ -26,6 +27,13 @@ function filaVacia(): FilaItem {
     precioUnitGs: 0,
     ivaTipo: "10",
   };
+}
+
+interface CalculoOpcion {
+  id: string;
+  nombre: string | null;
+  items: CalculoItem[];
+  total_gs: number;
 }
 
 export interface CotizacionExistente {
@@ -156,6 +164,46 @@ export function CotizacionForm({
 
   function quitarFila(clave: string) {
     setItems((prev) => (prev.length > 1 ? prev.filter((f) => f.clave !== clave) : prev));
+  }
+
+  const [mostrarImportar, setMostrarImportar] = useState(false);
+  const [calculos, setCalculos] = useState<CalculoOpcion[] | null>(null);
+  const [cargandoCalculos, setCargandoCalculos] = useState(false);
+  const [calculoElegido, setCalculoElegido] = useState("");
+
+  async function abrirImportar() {
+    setMostrarImportar((v) => !v);
+    if (calculos !== null) return;
+    setCargandoCalculos(true);
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("calculos")
+      .select("id, nombre, items, total_gs")
+      .order("creado_en", { ascending: false })
+      .limit(30);
+    setCalculos(data ?? []);
+    setCargandoCalculos(false);
+  }
+
+  function importarCalculo() {
+    const calculo = calculos?.find((c) => c.id === calculoElegido);
+    if (!calculo) return;
+    const nuevasFilas: FilaItem[] = calculo.items.map((it) => ({
+      clave: nuevaClave(),
+      catalogoItemId: "",
+      descripcion: it.descripcion || "Ítem",
+      plazoEntrega: "",
+      cantidad: 1,
+      unidad: "u.",
+      precioUnitGs: it.montoGs,
+      ivaTipo: "10",
+    }));
+    setItems((prev) => {
+      const primeraVacia = prev.length === 1 && !prev[0].descripcion && prev[0].precioUnitGs === 0;
+      return [...(primeraVacia ? [] : prev), ...nuevasFilas];
+    });
+    setMostrarImportar(false);
+    setCalculoElegido("");
   }
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
@@ -385,7 +433,46 @@ export function CotizacionForm({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-marino">Ítems</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-marino">Ítems</h2>
+          <button type="button" onClick={abrirImportar} className="text-xs font-medium text-marino hover:underline">
+            {mostrarImportar ? "Cancelar" : "Importar de la calculadora"}
+          </button>
+        </div>
+
+        {mostrarImportar && (
+          <div className="space-y-2 rounded-lg bg-slate-50 p-3">
+            {cargandoCalculos && <p className="text-xs text-texto-secundario">Buscando cálculos guardados...</p>}
+            {!cargandoCalculos && calculos && calculos.length === 0 && (
+              <p className="text-xs text-texto-secundario">Todavía no hay ningún cálculo guardado en la calculadora.</p>
+            )}
+            {!cargandoCalculos && calculos && calculos.length > 0 && (
+              <>
+                <select
+                  value={calculoElegido}
+                  onChange={(e) => setCalculoElegido(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+                >
+                  <option value="">Elegí un cálculo guardado...</option>
+                  {calculos.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre || "Cálculo sin nombre"} · {formatearGs(c.total_gs)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={importarCalculo}
+                  disabled={!calculoElegido}
+                  className="h-10 rounded-lg bg-marino px-4 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  Importar ítems
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
         {items.map((fila) => (
           <div key={fila.clave} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
             <div className="flex gap-2">

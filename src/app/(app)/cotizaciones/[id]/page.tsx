@@ -57,8 +57,8 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
     ]);
 
     return (
-      <div className="mx-auto max-w-2xl p-4 md:p-6">
-        <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} id={id} />
+      <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6">
+        <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} />
         <CotizacionForm
           clientes={clientes ?? []}
           ubicaciones={(ubicaciones ?? []).map((u) => ({ id: u.id, clienteId: u.cliente_id, nombre: u.nombre, direccion: u.direccion }))}
@@ -104,13 +104,18 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
             })),
           }}
         />
+
+        <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-sm font-medium text-marino">Estado</p>
+          <EstadoControls id={id} estado={cotizacion.estado} />
+        </section>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
-      <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} id={id} />
+      <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} />
 
       <section className="space-y-1 rounded-xl bg-white p-4 shadow-sm">
         <p className="text-sm text-texto-secundario">Cliente</p>
@@ -165,18 +170,15 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
   );
 }
 
-function Encabezado({ codigo, estado, id }: { codigo: string; estado: keyof typeof ETIQUETA_ESTADO; id: string }) {
+function Encabezado({ codigo, estado }: { codigo: string; estado: keyof typeof ETIQUETA_ESTADO }) {
   return (
     <div className="mb-4">
       <BotonVolver href="/cotizaciones" />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-marino">{codigo}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-            {ETIQUETA_ESTADO[estado]}
-          </span>
-          {estado === "borrador" && <EstadoControls id={id} estado={estado} />}
-        </div>
+        <span className="w-fit rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+          {ETIQUETA_ESTADO[estado]}
+        </span>
       </div>
     </div>
   );
