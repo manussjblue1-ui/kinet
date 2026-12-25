@@ -1,7 +1,7 @@
 {
   "name": "KINET EAS",
   "short_name": "KINET",
-  "description": "Gestión de clientes, catálogo y cotizaciones de KINET EAS.",
+  "description": "Gestión de clientes, stock y presupuestos de KINET EAS.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

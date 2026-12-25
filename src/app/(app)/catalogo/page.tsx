@@ -38,7 +38,7 @@ export default async function PaginaCatalogo({
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-marino">Catálogo</h1>
+        <h1 className="text-xl font-bold text-marino">Stock</h1>
         {esAdmin && (
           <Link
             href="/catalogo/nuevo"
@@ -60,7 +60,7 @@ export default async function PaginaCatalogo({
       </form>
 
       {!items || items.length === 0 ? (
-        <p className="py-12 text-center text-sm text-texto-secundario">No hay ítems en el catálogo.</p>
+        <p className="py-12 text-center text-sm text-texto-secundario">No hay ítems en el stock.</p>
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (

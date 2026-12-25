@@ -28,7 +28,7 @@ export default async function PaginaNuevaCotizacion() {
   return (
     <div className="mx-auto max-w-2xl p-4 md:p-6">
       <BotonVolver href="/cotizaciones" />
-      <h1 className="mb-4 text-xl font-bold text-marino">Nueva cotización</h1>
+      <h1 className="mb-4 text-xl font-bold text-marino">Nuevo presupuesto</h1>
       <CotizacionForm
         clientes={clientes ?? []}
         ubicaciones={(ubicaciones ?? []).map((u) => ({

@@ -222,7 +222,7 @@ export function CotizacionForm({
 
       if (errorCab) {
         setEnviando(false);
-        setError("No se pudo guardar la cotización");
+        setError("No se pudo guardar el presupuesto");
         return;
       }
 
@@ -260,7 +260,7 @@ export function CotizacionForm({
 
     if (errorCab || !cotizacion) {
       setEnviando(false);
-      setError("No se pudo crear la cotización");
+      setError("No se pudo crear el presupuesto");
       return;
     }
 
@@ -270,7 +270,7 @@ export function CotizacionForm({
 
     setEnviando(false);
     if (errorItems) {
-      setError("Se creó la cotización pero no se pudieron guardar los ítems; abrila y agregalos de nuevo");
+      setError("Se creó el presupuesto pero no se pudieron guardar los ítems; abrila y agregalos de nuevo");
       router.push(`/cotizaciones/${cotizacion.id}`);
       return;
     }
@@ -558,7 +558,7 @@ export function CotizacionForm({
         disabled={enviando}
         className="h-11 w-full rounded-lg bg-marino font-semibold text-white disabled:opacity-60 sm:w-auto sm:px-8"
       >
-        {enviando ? "Guardando..." : existente ? "Guardar cambios" : "Crear cotización"}
+        {enviando ? "Guardando..." : existente ? "Guardar cambios" : "Crear presupuesto"}
       </button>
     </form>
   );

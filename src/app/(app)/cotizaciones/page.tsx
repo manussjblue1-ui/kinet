@@ -59,12 +59,12 @@ export default async function PaginaCotizaciones({
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-marino">Cotizaciones</h1>
+        <h1 className="text-xl font-bold text-marino">Presupuestos</h1>
         <Link
           href="/cotizaciones/nueva"
           className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-amarillo px-4 text-sm font-semibold text-marino sm:w-auto"
         >
-          Nueva cotización
+          Nuevo presupuesto
         </Link>
       </div>
 
@@ -90,7 +90,7 @@ export default async function PaginaCotizaciones({
       </div>
 
       {!cotizaciones || cotizaciones.length === 0 ? (
-        <p className="py-12 text-center text-sm text-texto-secundario">No hay cotizaciones todavía.</p>
+        <p className="py-12 text-center text-sm text-texto-secundario">No hay presupuestos todavía.</p>
       ) : (
         <ul className="space-y-2">
           {cotizaciones.map((cot) => (

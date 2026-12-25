@@ -10,7 +10,7 @@ export function BotonEliminarCotizacion({ id, codigo }: { id: string; codigo: st
 
   async function eliminar() {
     const confirmado = window.confirm(
-      `¿Querés eliminar la cotización "${codigo}"? Esta acción no se puede deshacer.`,
+      `¿Querés eliminar el presupuesto "${codigo}"? Esta acción no se puede deshacer.`,
     );
     if (!confirmado) return;
 
@@ -26,7 +26,7 @@ export function BotonEliminarCotizacion({ id, codigo }: { id: string; codigo: st
       type="button"
       onClick={eliminar}
       disabled={eliminando}
-      aria-label={`Eliminar cotización ${codigo}`}
+      aria-label={`Eliminar presupuesto ${codigo}`}
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-60"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">

@@ -248,7 +248,7 @@ function VistaDiaria({
       {trabajos.map((t) => (
         <li key={t.id}>
           <Link
-            href={`/clientes/${t.cliente_id}`}
+            href={`/clientes/${t.cliente_id}/servicios`}
             className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
           >
             <div className="min-w-0">

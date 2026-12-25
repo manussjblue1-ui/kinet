@@ -189,7 +189,7 @@ export function CatalogoForm({
           defaultChecked={valores?.activo ?? true}
           className="h-5 w-5 rounded border-slate-300"
         />
-        Activo (visible al armar cotizaciones)
+        Activo (visible al armar presupuestos)
       </label>
 
       {error && (

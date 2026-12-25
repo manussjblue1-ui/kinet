@@ -50,7 +50,7 @@ export function BotonPdf({ id, codigo }: { id: string; codigo: string }) {
             Ver PDF
           </a>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`Cotización ${codigo} de KINET EAS: ${enlace}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(`Presupuesto ${codigo} de KINET EAS: ${enlace}`)}`}
             target="_blank"
             rel="noreferrer"
             className="flex min-h-[44px] items-center rounded-lg bg-green-600 px-4 text-sm font-medium text-white"

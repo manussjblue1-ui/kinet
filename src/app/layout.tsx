@@ -10,7 +10,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "KINET EAS",
-  description: "Gestión de clientes, catálogo y cotizaciones de KINET EAS.",
+  description: "Gestión de clientes, stock y presupuestos de KINET EAS.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icons/icon.svg",

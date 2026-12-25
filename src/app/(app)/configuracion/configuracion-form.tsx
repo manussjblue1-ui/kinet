@@ -72,10 +72,10 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
 
   return (
     <form onSubmit={manejarEnvio} className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-marino">Configuración de cotizaciones</h2>
+      <h2 className="text-sm font-semibold text-marino">Configuración de presupuestos</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo etiqueta="Prefijo de cotización">
+        <Campo etiqueta="Prefijo de presupuesto">
           <input
             name="prefijoCotizacion"
             required
@@ -112,7 +112,7 @@ export function ConfiguracionForm({ organizacionId, valores }: { organizacionId:
 
       <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-marino">
         <input type="checkbox" name="preciosIncluyenIva" defaultChecked={valores.preciosIncluyenIva} className="h-5 w-5 rounded border-slate-300" />
-        Los precios del catálogo ya incluyen IVA
+        Los precios del stock ya incluyen IVA
       </label>
 
       <div className="grid gap-4 sm:grid-cols-3">

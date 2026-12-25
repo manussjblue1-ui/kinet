@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 export const ITEMS_NAV = [
   {
     href: "/cotizaciones",
-    etiqueta: "Cotizaciones",
+    etiqueta: "Presupuestos",
     icono: (
       <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M13 3v5h5 M9 13h6 M9 17h6" />
     ),
@@ -29,7 +29,7 @@ export const ITEMS_NAV = [
   },
   {
     href: "/catalogo",
-    etiqueta: "Catálogo",
+    etiqueta: "Stock",
     icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
   },
   {

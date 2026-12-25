@@ -68,6 +68,15 @@ export default async function PaginaClientes({
                   </p>
                 </div>
               </Link>
+              <Link
+                href={`/clientes/${cliente.id}`}
+                aria-label={`Editar a ${cliente.nombre}`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-marino hover:bg-slate-100"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z M14.5 5.5l3 3" />
+                </svg>
+              </Link>
               {esAdmin && <BotonEliminarCliente id={cliente.id} nombre={cliente.nombre} />}
             </li>
           ))}

@@ -10,7 +10,7 @@ export function BotonEliminarCliente({ id, nombre }: { id: string; nombre: strin
 
   async function eliminar() {
     const confirmado = window.confirm(
-      `¿Querés eliminar a "${nombre}"? Vas a dejar de verlo en la lista, pero se conserva su historial de cotizaciones y servicios.`,
+      `¿Querés eliminar a "${nombre}"? Vas a dejar de verlo en la lista, pero se conserva su historial de presupuestos y servicios.`,
     );
     if (!confirmado) return;
 
