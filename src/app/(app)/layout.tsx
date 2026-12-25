@@ -1,15 +1,12 @@
 import Image from "next/image";
 import { obtenerPerfilActual } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { NavBarraInferior, NavLateral } from "@/components/nav-links";
 import { MenuCuenta } from "@/components/menu-cuenta";
 import { BotonNotificaciones } from "@/components/boton-notificaciones";
-import { BotonFlotanteCalculadora } from "@/components/calculadora/boton-flotante-calculadora";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  const [perfil, supabase] = await Promise.all([obtenerPerfilActual(), createClient()]);
+  const perfil = await obtenerPerfilActual();
   const esAdmin = perfil?.rol === "admin";
-  const { data: clientes } = await supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500);
 
   return (
     <div className="flex min-h-screen flex-1">
@@ -33,7 +30,6 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </div>
 
       <NavBarraInferior esAdmin={esAdmin} />
-      <BotonFlotanteCalculadora clientes={clientes ?? []} />
     </div>
   );
 }
