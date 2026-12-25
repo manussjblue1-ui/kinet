@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
@@ -5,13 +6,26 @@ import { hoyParaguay, inicioSemana, inicioMes, restarDias, inicioMesesAtras } fr
 import { ResumenTarjetas, type ResumenPeriodo } from "./resumen-tarjetas";
 import { GraficoFinanzas, type PuntoFinanzas } from "./grafico-finanzas";
 import { MovimientosLista, type MovimientoFila } from "./movimientos-lista";
+import { AccionesFinanzas } from "./acciones-finanzas";
+import { PresupuestosPendientes, type PresupuestoPendiente } from "./presupuestos-pendientes";
 
 const RESUMEN_VACIO: ResumenPeriodo = { cobrado: 0, inversion: 0, gastos: 0, ganancia: 0, cantServicios: 0 };
 const LIMITE_MOVIMIENTOS = 80;
 
-export default async function PaginaFinanzas() {
+type Vista = "ambos" | "ingresos" | "egresos";
+const VISTAS: Vista[] = ["ambos", "ingresos", "egresos"];
+const ETIQUETA_VISTA: Record<Vista, string> = { ambos: "Ambos", ingresos: "Ingresos", egresos: "Egresos" };
+
+export default async function PaginaFinanzas({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string }>;
+}) {
   const perfil = await obtenerPerfilActual();
   if (perfil?.rol !== "admin") redirect("/cotizaciones");
+
+  const { vista: vistaParam } = await searchParams;
+  const vista = VISTAS.find((v) => v === vistaParam) ?? "ambos";
 
   const supabase = await createClient();
   const hoy = hoyParaguay();
@@ -45,18 +59,23 @@ export default async function PaginaFinanzas() {
     }));
   }
 
-  const [{ data: cobros }, { data: egresos }, { data: categorias }] = await Promise.all([
-    supabase
-      .from("cobros")
-      .select("id, servicio_id, monto_gs, fecha, medio, nro_factura")
-      .order("fecha", { ascending: false })
-      .limit(LIMITE_MOVIMIENTOS),
-    supabase
-      .from("egresos")
-      .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
-      .order("fecha", { ascending: false })
-      .limit(LIMITE_MOVIMIENTOS),
+  const [{ data: cobros }, { data: egresos }, { data: categorias }, { data: clientes }] = await Promise.all([
+    vista !== "egresos"
+      ? supabase
+          .from("cobros")
+          .select("id, servicio_id, monto_gs, fecha, medio, nro_factura")
+          .order("fecha", { ascending: false })
+          .limit(LIMITE_MOVIMIENTOS)
+      : Promise.resolve({ data: [] }),
+    vista !== "ingresos"
+      ? supabase
+          .from("egresos")
+          .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
+          .order("fecha", { ascending: false })
+          .limit(LIMITE_MOVIMIENTOS)
+      : Promise.resolve({ data: [] }),
     supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
+    supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
   ]);
 
   const idsServicio = [
@@ -68,10 +87,12 @@ export default async function PaginaFinanzas() {
     idsServicio.length > 0 ? await supabase.from("servicios").select("id, cliente_id").in("id", idsServicio) : { data: [] };
   const mapaServicioCliente = new Map((servicios ?? []).map((s) => [s.id, s.cliente_id]));
 
-  const idsCliente = [...new Set((servicios ?? []).map((s) => s.cliente_id))];
-  const { data: clientes } =
-    idsCliente.length > 0 ? await supabase.from("clientes").select("id, nombre").in("id", idsCliente) : { data: [] };
-  const mapaCliente = new Map((clientes ?? []).map((c) => [c.id, c.nombre]));
+  const idsClienteDeServicios = [...new Set((servicios ?? []).map((s) => s.cliente_id))];
+  const { data: clientesDeServicios } =
+    idsClienteDeServicios.length > 0
+      ? await supabase.from("clientes").select("id, nombre").in("id", idsClienteDeServicios)
+      : { data: [] };
+  const mapaCliente = new Map((clientesDeServicios ?? []).map((c) => [c.id, c.nombre]));
   const mapaCategoria = new Map((categorias ?? []).map((c) => [c.id, c.nombre]));
 
   function nombreClientePorServicio(servicioId: string | null): string | null {
@@ -120,6 +141,58 @@ export default async function PaginaFinanzas() {
 
   const movimientos = [...movimientosCobro, ...movimientosEgreso].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 
+  // Presupuestos aceptados sin ningún cobro confirmado todavía (solo tiene sentido en ingresos/ambos).
+  let pendientes: PresupuestoPendiente[] = [];
+  if (vista !== "egresos") {
+    const { data: aceptadas } = await supabase
+      .from("cotizaciones")
+      .select("id, codigo, cliente_id, ubicacion_id, total_gs, fecha")
+      .eq("estado", "aceptada")
+      .order("fecha", { ascending: false })
+      .limit(200);
+
+    const idsCotizacion = (aceptadas ?? []).map((c) => c.id);
+    const { data: serviciosDeCotizacion } =
+      idsCotizacion.length > 0
+        ? await supabase.from("servicios").select("id, cotizacion_id").in("cotizacion_id", idsCotizacion)
+        : { data: [] };
+
+    const idsServicioDeCotizacion = (serviciosDeCotizacion ?? []).map((s) => s.id);
+    const { data: cobrosDeEsosServicios } =
+      idsServicioDeCotizacion.length > 0
+        ? await supabase.from("cobros").select("servicio_id").in("servicio_id", idsServicioDeCotizacion)
+        : { data: [] };
+    const serviciosConCobro = new Set((cobrosDeEsosServicios ?? []).map((c) => c.servicio_id));
+
+    const mapaServicioPorCotizacion = new Map<string, string>();
+    for (const s of serviciosDeCotizacion ?? []) {
+      if (!mapaServicioPorCotizacion.has(s.cotizacion_id!)) mapaServicioPorCotizacion.set(s.cotizacion_id!, s.id);
+    }
+
+    const idsClienteAceptadas = [...new Set((aceptadas ?? []).map((c) => c.cliente_id))];
+    const { data: clientesAceptadas } =
+      idsClienteAceptadas.length > 0
+        ? await supabase.from("clientes").select("id, nombre").in("id", idsClienteAceptadas)
+        : { data: [] };
+    const mapaClienteAceptadas = new Map((clientesAceptadas ?? []).map((c) => [c.id, c.nombre]));
+
+    pendientes = (aceptadas ?? [])
+      .filter((c) => {
+        const servicioId = mapaServicioPorCotizacion.get(c.id);
+        return !servicioId || !serviciosConCobro.has(servicioId);
+      })
+      .map((c) => ({
+        cotizacionId: c.id,
+        codigo: c.codigo,
+        clienteId: c.cliente_id,
+        clienteNombre: mapaClienteAceptadas.get(c.cliente_id) ?? "Cliente",
+        ubicacionId: c.ubicacion_id,
+        totalGs: c.total_gs,
+        fecha: c.fecha,
+        servicioExistenteId: mapaServicioPorCotizacion.get(c.id) ?? null,
+      }));
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <h1 className="text-xl font-bold text-marino">Finanzas</h1>
@@ -140,10 +213,36 @@ export default async function PaginaFinanzas() {
         }}
       />
 
+      <div className="flex gap-2">
+        {VISTAS.map((v) => (
+          <EnlaceVista key={v} vista={v} actual={vista}>
+            {ETIQUETA_VISTA[v]}
+          </EnlaceVista>
+        ))}
+      </div>
+
+      <AccionesFinanzas clientes={clientes ?? []} categorias={categorias ?? []} />
+
+      {vista !== "egresos" && <PresupuestosPendientes pendientes={pendientes} />}
+
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-marino">Movimientos (ingresos y egresos)</h2>
+        <h2 className="text-sm font-semibold text-marino">Movimientos</h2>
         <MovimientosLista movimientos={movimientos} categorias={categorias ?? []} />
       </section>
     </div>
+  );
+}
+
+function EnlaceVista({ vista, actual, children }: { vista: Vista; actual: Vista; children: string }) {
+  const activa = vista === actual;
+  return (
+    <Link
+      href={`/finanzas?vista=${vista}`}
+      className={`flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium ${
+        activa ? "bg-marino text-white" : "bg-white text-texto-secundario"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }
