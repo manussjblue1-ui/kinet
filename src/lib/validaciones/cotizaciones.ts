@@ -11,6 +11,7 @@ export const cotizacionItemSchema = z.object({
   unidad: z.string().trim().min(1).max(20).default("u."),
   precioUnitGs: z.number().int("El precio debe ser un número entero de guaraníes").nonnegative(),
   ivaTipo,
+  ocultoEnPdf: z.boolean().default(false),
 });
 
 export const cotizacionSchema = z.object({

@@ -26,7 +26,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const [{ data: items }, { data: cliente }, { data: organizacion }] = await Promise.all([
     supabase
       .from("cotizacion_items")
-      .select("descripcion, plazo_entrega, cantidad, unidad, precio_unit_gs, total_linea_gs")
+      .select("descripcion, plazo_entrega, cantidad, unidad, precio_unit_gs, total_linea_gs, oculto_en_pdf")
       .eq("cotizacion_id", id)
       .order("orden"),
     supabase.from("clientes").select("nombre, ruc").eq("id", cotizacion.cliente_id).single(),
@@ -45,6 +45,25 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (cotizacion.ubicacion_id) {
     const { data } = await supabase.from("ubicaciones").select("direccion, ciudad").eq("id", cotizacion.ubicacion_id).single();
     ubicacion = data;
+  }
+
+  // Los ítems marcados como "oculto_en_pdf" (ej. el desglose importado de la
+  // calculadora) no se listan uno por uno en el PDF del cliente: se juntan en
+  // una sola línea para no exponer el detalle interno de costos.
+  const itemsVisibles = (items ?? []).filter((i) => !i.oculto_en_pdf);
+  const itemsOcultos = (items ?? []).filter((i) => i.oculto_en_pdf);
+  const itemsParaPdf = [...itemsVisibles];
+  if (itemsOcultos.length > 0) {
+    const totalOcultos = itemsOcultos.reduce((acc, i) => acc + i.total_linea_gs, 0);
+    itemsParaPdf.push({
+      descripcion: "Servicios y materiales",
+      plazo_entrega: null,
+      cantidad: 1,
+      unidad: "u.",
+      precio_unit_gs: totalOcultos,
+      total_linea_gs: totalOcultos,
+      oculto_en_pdf: false,
+    });
   }
 
   let logoUrl: string | null = null;
@@ -85,7 +104,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         },
         cliente: { nombre: cliente.nombre, ruc: cliente.ruc },
         ubicacion,
-        items: (items ?? []).map((item) => ({
+        items: itemsParaPdf.map((item) => ({
           descripcion: item.descripcion,
           plazoEntrega: item.plazo_entrega,
           cantidad: item.cantidad,

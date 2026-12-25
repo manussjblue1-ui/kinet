@@ -31,7 +31,7 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
 
   const { data: itemsDb } = await supabase
     .from("cotizacion_items")
-    .select("id, catalogo_item_id, orden, descripcion, plazo_entrega, cantidad, unidad, precio_unit_gs, iva_tipo")
+    .select("id, catalogo_item_id, orden, descripcion, plazo_entrega, cantidad, unidad, precio_unit_gs, iva_tipo, oculto_en_pdf")
     .eq("cotizacion_id", id)
     .order("orden");
 
@@ -101,6 +101,7 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
               unidad: i.unidad,
               precioUnitGs: i.precio_unit_gs,
               ivaTipo: i.iva_tipo,
+              ocultoEnPdf: i.oculto_en_pdf,
             })),
           }}
         />
@@ -129,7 +130,14 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
           {(itemsDb ?? []).map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <div className="min-w-0">
-                <p className="truncate text-marino">{item.descripcion}</p>
+                <p className="truncate text-marino">
+                  {item.descripcion}
+                  {item.oculto_en_pdf && (
+                    <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-texto-secundario">
+                      Oculto en PDF
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-texto-secundario">
                   {item.cantidad} {item.unidad} × {formatearGs(item.precio_unit_gs)}
                 </p>

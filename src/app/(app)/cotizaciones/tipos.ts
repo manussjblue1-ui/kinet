@@ -41,4 +41,5 @@ export interface FilaItem {
   unidad: string;
   precioUnitGs: number;
   ivaTipo: IvaTipo;
+  ocultoEnPdf: boolean;
 }

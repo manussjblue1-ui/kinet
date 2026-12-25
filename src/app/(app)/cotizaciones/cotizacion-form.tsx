@@ -26,6 +26,7 @@ function filaVacia(): FilaItem {
     unidad: "u.",
     precioUnitGs: 0,
     ivaTipo: "10",
+    ocultoEnPdf: false,
   };
 }
 
@@ -197,6 +198,7 @@ export function CotizacionForm({
       unidad: "u.",
       precioUnitGs: it.montoGs,
       ivaTipo: "10",
+      ocultoEnPdf: true,
     }));
     setItems((prev) => {
       const primeraVacia = prev.length === 1 && !prev[0].descripcion && prev[0].precioUnitGs === 0;
@@ -230,6 +232,7 @@ export function CotizacionForm({
         unidad: i.unidad,
         precioUnitGs: i.precioUnitGs,
         ivaTipo: i.ivaTipo,
+        ocultoEnPdf: i.ocultoEnPdf,
       })),
     });
 
@@ -249,6 +252,7 @@ export function CotizacionForm({
       unidad: i.unidad,
       precio_unit_gs: i.precioUnitGs,
       iva_tipo: i.ivaTipo,
+      oculto_en_pdf: i.ocultoEnPdf,
     }));
 
     if (existente) {
@@ -468,6 +472,10 @@ export function CotizacionForm({
                 >
                   Importar ítems
                 </button>
+                <p className="text-[11px] text-texto-secundario">
+                  Estos ítems quedan marcados como &quot;Oculto en PDF&quot;: vas a poder verlos y editarlos acá, pero
+                  en el PDF que recibe el cliente se juntan en una sola línea, sin el desglose.
+                </p>
               </>
             )}
           </div>
@@ -550,6 +558,16 @@ export function CotizacionForm({
                 <option value="exento">Exento</option>
               </select>
             </div>
+
+            <label className="flex min-h-[32px] items-center gap-2 text-xs text-texto-secundario">
+              <input
+                type="checkbox"
+                checked={fila.ocultoEnPdf}
+                onChange={(e) => actualizarFila(fila.clave, { ocultoEnPdf: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              Oculto en PDF (solo visible acá, no para el cliente)
+            </label>
           </div>
         ))}
 

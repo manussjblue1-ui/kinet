@@ -297,6 +297,7 @@ export type Database = {
           precio_unit_gs: number;
           iva_tipo: IvaTipo;
           total_linea_gs: number;
+          oculto_en_pdf: boolean;
         };
         Insert: Partial<Database["public"]["Tables"]["cotizacion_items"]["Row"]> & {
           cotizacion_id: string;
