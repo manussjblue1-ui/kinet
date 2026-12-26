@@ -7,7 +7,7 @@ export interface PerfilActual {
   nombre: string;
 }
 
-/** El middleware ya garantiza sesión en toda ruta fuera de /login; acá solo leemos el perfil. */
+/** El middleware ya garantiza sesión en toda ruta fuera de / y /admin; acá solo leemos el perfil. */
 export async function obtenerPerfilActual(): Promise<PerfilActual | null> {
   const supabase = await createClient();
   const {

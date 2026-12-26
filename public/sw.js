@@ -36,7 +36,7 @@ function networkFirst(evento, nombreCache) {
         caches.open(nombreCache).then((cache) => cache.put(evento.request, copia));
         return respuesta;
       })
-      .catch(() => caches.match(evento.request).then((cacheada) => cacheada || caches.match("/login"))),
+      .catch(() => caches.match(evento.request).then((cacheada) => cacheada || caches.match("/admin"))),
   );
 }
 

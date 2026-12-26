@@ -30,13 +30,16 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLoginRoute = request.nextUrl.pathname.startsWith("/login");
+  // El login vive en /admin a propósito (no hay enlace visible desde la landing):
+  // solo accede quien ya conoce la URL. No es una medida de seguridad real por sí
+  // sola, es solo para no exponer la entrada al sistema al público general.
+  const isLoginRoute = request.nextUrl.pathname.startsWith("/admin");
   // La raíz es la landing pública (sin sesión); todo lo demás sigue protegido.
   const isRutaPublica = request.nextUrl.pathname === "/" || isLoginRoute;
 
   if (!user && !isRutaPublica) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/admin";
     return NextResponse.redirect(url);
   }
 

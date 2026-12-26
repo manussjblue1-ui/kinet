@@ -103,6 +103,11 @@ Supabase, pidiendo nombre/correo/password — no hay registro público).
     como `security_definer_view` (ERROR) — es un falso positivo conocido si la vista realmente
     filtra por organización y oculta las columnas sensibles; confirmarlo leyendo la vista, no
     descartarlo a ciegas.
+13. **El login vive en `/admin`, sin ningún enlace visible desde la landing pública** — es
+    "seguridad por oscuridad" a propósito (decisión explícita del usuario, "luego mejoraremos la
+    seguridad"), no un control de acceso real. No confundir esto con protección de verdad: la
+    autenticación/RLS sigue siendo la única barrera real; no agregar lógica que *asuma* que
+    `/admin` es secreto.
 
 ## Estado actual (features implementadas)
 
@@ -177,7 +182,10 @@ Supabase, pidiendo nombre/correo/password — no hay registro público).
 ```
 src/
   app/
-    login/                        Login (Supabase Auth, sin registro público)
+    page.tsx                      Landing pública corporativa (/, sin autenticación)
+    _landing/                     Componentes de la landing (carpeta privada, fuera del ruteo)
+    admin/                        Login (Supabase Auth, sin registro público) — URL sin enlace
+                                   visible desde la landing a propósito (ver convención 13)
     (app)/                        Rutas autenticadas (nav inferior flotante)
       cotizaciones/ (+ [id], nueva)   Presupuestos: listado, detalle/edición, alta
       clientes/ (+ [id], nuevo)       Clientes, ubicaciones, equipos, servicios, fotos

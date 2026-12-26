@@ -23,7 +23,7 @@ export function MenuCuenta({ nombre, rol }: { nombre: string; rol: "admin" | "op
   async function salir() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login");
+    router.push("/admin");
     router.refresh();
   }
 

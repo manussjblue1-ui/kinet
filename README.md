@@ -125,7 +125,8 @@ probar el permiso y la notificación completas en `localhost`.
 npm run dev
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000). Te redirige a `/login` si no hay sesión.
+Abrí [http://localhost:3000](http://localhost:3000) para ver la landing pública. El sistema interno está en
+`/admin` (login) — a propósito no hay ningún enlace visible hacia ahí desde la landing; hay que conocer la URL.
 
 ## 4. Tests
 
@@ -152,7 +153,9 @@ datos (`public.recalcular_cotizacion`), que es la fuente de verdad real.
 ```
 src/
   app/
-    login/                        Login (Supabase Auth, sin registro público)
+    page.tsx                      Landing pública (/, sin autenticación)
+    _landing/                     Componentes de la landing (fuera del ruteo, prefijo "_")
+    admin/                        Login (Supabase Auth, sin registro público) — sin enlace visible
     (app)/                        Rutas autenticadas (nav inferior flotante)
       cotizaciones/ (+ [id], nueva)   Presupuestos: lista, alta, edición, cambio de estado, PDF
       clientes/ (+ [id], nuevo)       Clientes, ubicaciones (mapa Leaflet), equipos, servicios, fotos

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import type { ContactoEmpresa } from "./tipos";
 
@@ -37,11 +36,8 @@ export function Pie({ contacto }: { contacto: ContactoEmpresa }) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col-reverse items-center gap-3 border-t border-white/10 pt-6 text-xs sm:flex-row sm:justify-between">
+        <div className="mt-8 border-t border-white/10 pt-6 text-center text-xs sm:text-left">
           <p>© {anioActual} {contacto.nombre}. Todos los derechos reservados.</p>
-          <Link href="/login" className="text-white/60 hover:text-white">
-            Acceso interno
-          </Link>
         </div>
       </div>
     </footer>
