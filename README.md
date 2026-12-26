@@ -1,15 +1,22 @@
 # KINET EAS
 
 Sistema de gestión para KINET EAS (instalación, mantenimiento y reparación de generadores, Paraguay).
-Fase 1: catálogo, clientes y cotizaciones (crear, editar, cambiar estado, PDF).
+Catálogo + stock, clientes, cotizaciones (con calculadora de presupuesto y PDF), finanzas,
+mantenimientos con notificaciones push, calendario y configuración de empresa.
+
+> Para contexto de arquitectura, convenciones de desarrollo y el estado detallado de cada feature
+> (pensado para agentes de IA, pero útil para cualquiera), ver [`AGENTS.md`](./AGENTS.md).
 
 ## Stack
 
 - **Next.js** (App Router) + TypeScript + Tailwind CSS v4.
 - **Supabase**: Postgres + Auth + Storage. El navegador habla directo con Supabase usando RLS;
-  las funciones de Vercel (route handlers) se usan solo donde hacen falta — hoy, generar el PDF.
+  las funciones de Vercel (route handlers) se usan solo donde hacen falta — generar el PDF y el
+  cron de recordatorios.
 - **PWA**: manifest + service worker que cachea el app shell y el catálogo.
 - **PDF**: `@react-pdf/renderer` en `src/app/api/cotizaciones/[id]/pdf/route.ts`.
+- **Toasts y confirmaciones**: `sonner` (ver `src/lib/ui/confirmar.ts`).
+- **Mapas**: `leaflet` + `react-leaflet`. **Gráficos**: `recharts`.
 - **Validación**: zod. **Tests**: vitest (funciones de cálculo en `src/lib/calculo`).
 
 ## Requisitos
@@ -145,52 +152,58 @@ datos (`public.recalcular_cotizacion`), que es la fuente de verdad real.
 ```
 src/
   app/
-    login/                      Login (Supabase Auth, sin registro público)
-    (app)/                      Rutas autenticadas (nav inferior / sidebar)
-      catalogo/                 Catálogo: lista, alta y edición (solo admin)
-      clientes/                 Clientes, ubicaciones (con mapa Leaflet), equipos y servicios
-      cotizaciones/             Cotizaciones: lista, alta, edición, cambio de estado
-      egresos/                  Gastos generales del taller (material/operativo)
-      mantenimientos/           Recordatorios agrupados por urgencia
+    login/                        Login (Supabase Auth, sin registro público)
+    (app)/                        Rutas autenticadas (nav inferior flotante)
+      cotizaciones/ (+ [id], nueva)   Presupuestos: lista, alta, edición, cambio de estado, PDF
+      clientes/ (+ [id], nuevo)       Clientes, ubicaciones (mapa Leaflet), equipos, servicios, fotos
+      catalogo/ (+ [id], nuevo)       Catálogo + stock (cantidad, descuento asignado a presupuesto)
+      finanzas/                       Cobros, egresos y dashboard (admin-only)
+      mantenimientos/                 Recordatorios agrupados por urgencia + mapa
+      calendario/                     Vista mensual/semanal/diaria de trabajos
+      configuracion/                  Datos de empresa y parámetros de cotización (admin-only)
+      loading.tsx en cada ruta         Skeleton de carga mientras se piden los datos a Supabase
     api/
-      cotizaciones/[id]/pdf/    Route handler: genera el PDF y lo sube a Storage
-      cron/recordatorios/       Cron diario: push de mantenimientos próximos/vencidos
+      cotizaciones/[id]/pdf/        Route handler: genera el PDF y lo sube a Storage
+      cron/recordatorios/           Cron diario: push de mantenimientos próximos/vencidos
   components/
-    mapa/                       Selector de ubicación con Leaflet + OpenStreetMap
-    finanzas/                   Formularios de cobro y gasto (inserción "a ciegas" para operador)
+    calculadora/                  Botón flotante global + panel de calculadora de presupuesto
+    mapa/                         Selector de ubicación y mapa de mantenimientos (Leaflet)
+    finanzas/                     Formularios de cobro y gasto (inserción "a ciegas" para operador)
+    ui/                           Primitivas compartidas (skeleton.tsx)
+    selector-kva.tsx              Selector estandarizado de kVA (lista de potencias + manual)
   lib/
     calculo/                    Funciones puras: totales, redondeo, monto en letras (con tests)
     validaciones/                Esquemas zod por entidad
     supabase/                   Clientes de Supabase (browser, server, middleware, admin) y tipos
     pdf/                        Documento del PDF (@react-pdf/renderer)
     notificaciones/             Suscripción del navegador y envío de Web Push
+    ui/confirmar.ts             Confirmación de borrado vía toast (Sonner), reemplaza window.confirm
 supabase/
-  migrations/0001_esquema_inicial.sql   Esquema completo + RLS (fases 1 y 2)
-  migrations/0002_notificaciones.sql    Suscripciones push + flags de recordatorio enviado
-  seed.sql                              Datos de ejemplo (ejecutar una sola vez)
+  migrations/0001..0009         Esquema + RLS + fixes incrementales (ver AGENTS.md o git log)
+  seed.sql                      Datos de ejemplo (ejecutar una sola vez)
 public/
   manifest.webmanifest, sw.js, icons/   PWA (el sw también maneja push/notificationclick)
 vercel.json                             Cron diario del endpoint de recordatorios
 ```
 
-## Fase 2 — completa
+## Features implementadas
 
-- Mapa de ubicaciones (Leaflet + OpenStreetMap) al crear una ubicación.
-- Equipos por ubicación (alta, edición, baja) con kVA, N° de serie y próximo mantenimiento.
-- Historial de servicios por cliente (instalación, mantenimiento, reparación, diagnóstico).
-- Fotos por servicio (hasta 6, comprimidas en el navegador antes de subir al bucket `servicios`).
-- Cobros y egresos: el operador carga "a ciegas" (sin poder leer, según la RLS existente), el
-  admin ve el historial y los totales; `/egresos` para gastos generales del taller.
-- Dashboard `/finanzas` (admin-only): tarjetas Hoy/Semana/Mes + gráfico Cobrado vs. Costos
-  (Recharts, paleta validada contra ceguera al color).
-- `/mantenimientos`: próximos mantenimientos agrupados por urgencia (vencido / 30 días / 90 días /
-  más adelante), con actualización rápida de la fecha desde la misma lista.
-- `/configuracion` (admin-only): logo, datos de la empresa, firmante del PDF, y parámetros de
-  cotización (prefijo, IVA, redondeo, validez, condición de pago, entrega, texto intro).
-- Notificaciones push automáticas (Web Push, sin costo) cuando un mantenimiento está por vencer o
-  ya venció — ver "Notificaciones push de mantenimiento" más arriba.
+- Catálogo de servicios/mano de obra/repuestos con **stock** y descuento asignado a un presupuesto.
+- Clientes, ubicaciones (mapa Leaflet), equipos (kVA estandarizado), historial de servicios y fotos.
+- Cotizaciones: ítems manuales (van al PDF) + importación desde la **Calculadora** de presupuesto
+  (uso interno, no van al PDF ni suman al total mostrado al cliente), observaciones por defecto,
+  generación/regeneración de PDF con diseño a medida.
+- Finanzas (admin-only): cobros, egresos y dashboard con gráfico Recharts.
+- Mantenimientos agrupados por urgencia + mapa + notificaciones push automáticas (Web Push).
+- Calendario de trabajos, configuración de empresa, PWA instalable, toasts de Sonner y skeletons
+  de carga en toda la app.
+
+Para el detalle de convenciones de desarrollo, decisiones de diseño no obvias y la bitácora
+cronológica de cambios, ver [`AGENTS.md`](./AGENTS.md).
 
 ## Qué queda para fases siguientes
 
+- Facturación electrónica (SIFEN/Marangatu) — evaluado, requiere certificado digital y firma XML;
+  ver `AGENTS.md` para el resumen de la investigación.
 - Multi-sucursal real (ofrecer la app a otros talleres) — el esquema ya soporta varias
   organizaciones vía `organizacion_id`, pero no hay flujo de alta de nuevas organizaciones.

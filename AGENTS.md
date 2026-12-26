@@ -15,3 +15,201 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+---
+
+# KINET EAS — contexto para agentes de IA
+
+> **Leé esto completo antes de tocar código.** Es la fuente de verdad compartida para cualquier
+> agente que trabaje en este repo (Claude Code, Codex, o el que sea) — así todos arrancan con el
+> mismo contexto real, no uno desactualizado. **Actualizá la sección "Bitácora de cambios" al
+> final de este archivo vos mismo** cada vez que mergees algo relevante a `main`, con fecha y un
+> resumen de 1-3 líneas. Si no lo hacés, el próximo agente (humano o IA) pierde la pista.
+
+## Qué es esto
+
+Sistema de gestión (PWA) para **KINET EAS**, empresa paraguaya de instalación, mantenimiento y
+reparación de generadores. Un solo administrador hoy (más usuarios se crean a mano desde
+Supabase, pidiendo nombre/correo/password — no hay registro público).
+
+## Stack
+
+- **Next.js 16 (App Router)** + TypeScript + **Tailwind v4**.
+- **Supabase**: Postgres + Auth + Storage + RLS. **No hay base de datos local** — el dev server
+  siempre habla con el proyecto real de Supabase (`ggsbdmqhpvxhnxzzwgak`). El navegador llama a
+  Supabase directo (`src/lib/supabase/client.ts`); los route handlers de Vercel se usan solo
+  donde hace falta lógica server-only (generar PDF, cron de recordatorios).
+- **PWA**: manifest + service worker (app shell + catálogo cacheados, push).
+- **PDF**: `@react-pdf/renderer`, documento en `src/lib/pdf/cotizacion-pdf.tsx`, generado en
+  `src/app/api/cotizaciones/[id]/pdf/route.ts`.
+- **Toasts/confirmaciones**: `sonner` (ver `src/lib/ui/confirmar.ts`).
+- **Mapas**: `leaflet` + `react-leaflet` (OpenStreetMap, sin costo).
+- **Gráficos**: `recharts` (paleta validada contra ceguera al color).
+- **Validación**: `zod`. **Tests**: `vitest`, solo para funciones puras de `src/lib/calculo/`.
+- Arquitectura "zero-cost": todo corre en los tiers gratis de Vercel + Supabase. Evitá agregar
+  servicios de pago sin avisar al usuario primero.
+
+## Convenciones de trabajo (obligatorias, no opcionales)
+
+1. **Flujo git**: crear una rama por feature/fix desde `main` → implementar → validar local
+   (`npx tsc --noEmit`, `npm run lint`, `npx vitest run`, los tres en cero) → commitear →
+   **mergear (`--ff-only`) y pushear a `main` SOLO cuando el usuario lo pide explícitamente**
+   ("mergealo y pushealo", "sí, hazlo", etc.). Nunca lo des por sobreentendido, incluso si el
+   trabajo ya está validado y "parece obvio" que hay que subirlo.
+2. **Migraciones de Supabase**: se escriben como archivo versionado en `supabase/migrations/*.sql`
+   **Y** se aplican directo contra el proyecto real (vía MCP tool `apply_migration` o el SQL
+   Editor del dashboard). El archivo solo no alcanza — no hay paso de "deploy" separado que las
+   aplique solo.
+3. **RLS**: patrón general "todos los miembros de la organización leen/crean/editan, solo admin
+   borra" (ver `supabase/migrations/0001_esquema_inicial.sql`, grupo 8.2). `cobros`/`egresos` son
+   insert-only para no-admins (el operador carga "a ciegas"). Los buckets de Storage necesitan
+   políticas **INSERT + UPDATE + DELETE por separado** — faltar la de UPDATE ya causó un bug real
+   en producción (no se podía regenerar un PDF existente, migración `0006`).
+4. **Funciones `SECURITY DEFINER`** para escrituras controladas cross-permiso (`descontar_stock`,
+   `recalcular_cotizacion`) — siempre con `set search_path = public` (lo pide el security advisor
+   de Supabase).
+5. **`src/lib/supabase/types.ts` está escrito a mano**, no autogenerado — permite uniones
+   literales más estrictas que el generador. Hay que actualizarlo a mano cada vez que una
+   migración cambia el esquema (columna nueva, tabla nueva, función nueva).
+6. **Confirmación de borrado**: toda acción de eliminar/quitar en la UI pide confirmación
+   explícita antes de ejecutarse — hoy vía toast de Sonner con botones Eliminar/Cancelar
+   (`confirmarEliminar()` en `src/lib/ui/confirmar.ts`), nunca borrar directo al primer click. Si
+   el toast se cierra solo sin click, cuenta como cancelar.
+7. **ESLint `react-hooks/set-state-in-effect`**: dispara con cualquier `setState` síncrono dentro
+   de un `useEffect`, aunque solo resetee estado. El fix establecido en este proyecto es sacar la
+   lógica del `useEffect` y ponerla directo en el handler del evento que la dispara (no uses
+   `eslint-disable` para esto).
+8. **Cálculos puros** viven en `src/lib/calculo/` con tests en Vitest. Cualquier cambio ahí debe
+   actualizar los fixtures del `.test.ts` correspondiente, y **debe seguir coincidiendo con la
+   función SQL `recalcular_cotizacion`**, que es la fuente de verdad real del total de una
+   cotización (no el cálculo del cliente, que es solo preview).
+9. **Ítems ocultos de cotización** (`oculto_en_pdf = true`, los que vienen de la calculadora) NO
+   suman al `subtotal_gs`/`total_gs` — son solo referencia interna. El total real lo define el o
+   los ítems visibles que sí ve el cliente en el PDF. No revertir esto sin que el usuario lo pida.
+10. **Debugging de PDF**: para iterar visualmente, escribir un script descartable en una carpeta
+    `scripts/` (fuera de `src/`, nunca commitear) que importe `CotizacionPdf`, llame
+    `renderToBuffer`, escriba un `.pdf`, y usar la herramienta de lectura de archivos para
+    verlo renderizado — es el método que funcionó para el rediseño pixel-perfect del PDF.
+
+## Estado actual (features implementadas)
+
+- **Auth**: Supabase Auth, sin registro público. Roles `admin` / `operador` en tabla `perfiles`
+  (campo `nombre` incluido — se usa para el saludo personalizado en Presupuestos).
+- **Clientes**: alta/edición/baja (soft-delete), ubicaciones con mapa (Leaflet), equipos por
+  ubicación (marca, modelo, **kVA vía selector estandarizado** — ver `selector-kva.tsx`, lista de
+  potencias frecuentes + opción manual), historial de servicios, fotos por servicio (hasta 6,
+  comprimidas client-side).
+- **Catálogo**: ítems de servicio/mano de obra/repuesto, con **stock** (`cantidad_stock`) y acción
+  de "Descontar" que asigna el consumo a una cotización vía RPC `descontar_stock`.
+- **Cotizaciones**: alta/edición/estado (borrador→enviada→aceptada/rechazada), ítems manuales
+  (van al PDF) separados de ítems importados de la Calculadora (uso interno, no van al PDF ni
+  suman al total — ver punto 9 arriba), observaciones por defecto pre-cargadas, generación y
+  regeneración de PDF, eliminar (solo admin, con confirmación).
+- **Calculadora** (botón flotante global): suma ítems manuales o "Material con % de ganancia",
+  toggle de IVA 10% sobre el total, guardar cálculos (vinculados o no a una cotización), pestaña
+  "Guardados" con historial, importar un cálculo a una cotización como un solo ítem visible +
+  detalle oculto.
+- **Finanzas** (admin-only): cobros/egresos (antes "Egresos" era pantalla propia, ahora vive acá),
+  dashboard con tarjetas Hoy/Semana/Mes + gráfico Recharts, edición/borrado de movimientos.
+- **Mantenimientos**: próximos agrupados por urgencia (vencido/30/90/después), historial con
+  filtro de fecha, mapa con marcadores por color, alta rápida de mantenimiento, notificaciones
+  push (Web Push, VAPID) en umbrales de 30/15/7 días vía cron diario de Vercel.
+- **Calendario**: vista mensual/semanal/diaria de servicios/trabajos agendados.
+- **Configuración** (admin-only): logo, datos de empresa, firmante del PDF, parámetros de
+  cotización (prefijo, IVA, redondeo, validez, condición de pago, entrega, texto intro).
+- **UI/UX**: PWA instalable, banner de título con franjas diagonales + nav inferior flotante
+  (branding real de KINET), **toasts de Sonner** (reemplazan `window.confirm`/mensajes genéricos
+  del navegador en toda acción de eliminar), **skeletons de carga** (`src/components/ui/skeleton.tsx`)
+  en cada ruta vía `loading.tsx`, saludo dinámico según hora de Paraguay en Presupuestos, fix de
+  zoom automático de iOS Safari en inputs.
+- **Pendiente / fuera de alcance todavía**: facturación electrónica (SIFEN/Marangatu — se evaluó,
+  ver conversación; requiere certificado digital F1 y firma XML, probablemente conviene un
+  proveedor intermediario tipo FactAPI/Sifende antes que integración directa), multi-sucursal real
+  (el esquema soporta varias `organizacion_id` pero no hay flujo de alta de organizaciones), mini
+  diálogo propio para reemplazar el único `window.prompt` que queda (calculadora → importar ítem).
+
+## Historial de decisiones no obvias
+
+- El **saludo de la base de datos no coincide con lo que el dueño del negocio espera** (`perfiles.nombre`
+  tiene "Marcos Sanchez"; el administrador real dijo llamarse "Pedro Maldonado") — no se corrigió
+  todavía porque no estaba confirmado si es un dato de prueba o el nombre real. Confirmar con el
+  usuario antes de tocar esa fila.
+- El **double-counting bug** de cotizaciones (ítems de calculadora sumando dos veces) se resolvió
+  a nivel de SQL (migración `0009`), no con un parche de UI — la regla de negocio real es que el
+  total depende únicamente de los ítems visibles.
+- La **calculadora flotante** debe aparecer en TODA la app (se intentó limitarla a una sola
+  pantalla y el usuario pidió revertirlo explícitamente).
+- El **PDF de cotización** fue rediseñado pixel-a-pixel contra una imagen de referencia del
+  cliente real — cualquier cambio visual ahí debe mantener esa fidelidad, no "mejorarlo" a
+  criterio propio.
+
+## Estructura relevante
+
+```
+src/
+  app/
+    login/                        Login (Supabase Auth, sin registro público)
+    (app)/                        Rutas autenticadas (nav inferior flotante)
+      cotizaciones/ (+ [id], nueva)   Presupuestos: listado, detalle/edición, alta
+      clientes/ (+ [id], nuevo)       Clientes, ubicaciones, equipos, servicios, fotos
+      catalogo/ (+ [id], nuevo)       Catálogo + stock
+      finanzas/                       Dashboard cobros/egresos (admin-only)
+      mantenimientos/                 Recordatorios por urgencia + mapa
+      calendario/                     Vista mensual/semanal/diaria de trabajos
+      configuracion/                  Datos de empresa y parámetros (admin-only)
+      loading.tsx en cada ruta         Skeleton de carga (Suspense automático de Next.js)
+    api/
+      cotizaciones/[id]/pdf/        Route handler: genera el PDF y lo sube a Storage
+      cron/recordatorios/           Cron diario: push de mantenimientos próximos/vencidos
+  components/
+    calculadora/                  Botón flotante global + panel de la calculadora
+    finanzas/                     Formularios de cobro/gasto
+    mapa/                         Selector de ubicación + mapa de mantenimientos (Leaflet)
+    ui/                           Primitivas compartidas (skeleton.tsx)
+    selector-kva.tsx              Selector estandarizado de kVA (lista + manual)
+    banner-titulo.tsx, franjas-diagonales.tsx   Branding compartido
+  lib/
+    calculo/                      Funciones puras (totales, fechas, montos en letras) + tests
+    validaciones/                 Esquemas zod por entidad
+    supabase/                     Clientes (browser/server/middleware/admin) + types.ts a mano
+    pdf/                          Documento del PDF (@react-pdf/renderer)
+    notificaciones/               Suscripción del navegador y envío de Web Push
+    ui/confirmar.ts               Confirmación de borrado vía toast (Sonner)
+    auth.ts                       obtenerPerfilActual() — perfil + rol del usuario logueado
+supabase/
+  migrations/0001..0009           Esquema + RLS + fixes incrementales (ver git log para detalle)
+  seed.sql                        Datos de ejemplo (ejecutar una sola vez)
+```
+
+## Bitácora de cambios
+
+> Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
+
+- **2026-12-26** — Skeletons de carga (`loading.tsx` en cada ruta) + saludo dinámico
+  ("Buen día/Buenas tardes/Buenas noches, {nombre}") arriba de Presupuestos, usando
+  `perfiles.nombre` real y la hora de Paraguay.
+- **2026-12-26** — Reemplazados los 7 `window.confirm` de la app por `confirmarEliminar()`
+  (toast de Sonner con acción Eliminar/Cancelar) + toasts de éxito/error reales según el
+  resultado de Supabase. `<Toaster />` global en `src/app/layout.tsx`.
+- **2026-12-26** — Observaciones por defecto en cotizaciones nuevas (dos líneas fijas,
+  editables) + selector de kVA estandarizado (11 potencias frecuentes + manual) en catálogo
+  y equipos de cliente.
+- **2026-12-25/26** — Corregido el salto de scroll al guardar un borrador de presupuesto.
+- **2026-12-25** — Rediseño completo del PDF de cotización para igualar pixel-a-pixel una
+  imagen de referencia del cliente (header, tabla de ítems, resumen, condiciones).
+- **2026-12-25** — Corregido double-counting: los ítems ocultos (calculadora) dejaron de
+  sumar al total (fix a nivel SQL, migración `0009`) + UI separa ítems manuales de los
+  importados de la calculadora.
+- **2026-12-25** — Stock de catálogo (`cantidad_stock` + RPC `descontar_stock`), Calculadora
+  con modo "Material con % de ganancia" y toggle de IVA 10%.
+- **2026-12-25** — Rediseño visual (banner de título, franjas diagonales, nav inferior
+  flotante, logo real de KINET), Egresos absorbido dentro de Finanzas, calculadora flotante
+  global (con un revert intermedio al intentar limitarla a una sola pantalla).
+- **2026-12-21** — Fase 2 completa: finanzas (cobros/egresos/dashboard), configuración de
+  empresa, fotos de servicio, mantenimientos + notificaciones push, calendario, menú de
+  cuenta, varios fixes de responsive/mobile.
+- **2026-12-20** — Fase 1: esquema inicial de Supabase, catálogo, clientes, cotizaciones,
+  PDF, PWA, mapa de ubicaciones.
+
+Para el detalle exacto de cada cambio, `git log` es la fuente completa — esta bitácora es un
+resumen legible, no un reemplazo.
