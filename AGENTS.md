@@ -90,6 +90,19 @@ Supabase, pidiendo nombre/correo/password — no hay registro público).
     `scripts/` (fuera de `src/`, nunca commitear) que importe `CotizacionPdf`, llame
     `renderToBuffer`, escriba un `.pdf`, y usar la herramienta de lectura de archivos para
     verlo renderizado — es el método que funcionó para el rediseño pixel-perfect del PDF.
+11. **Validar una migración SQL antes de aplicarla a producción**: no hay base de datos local, así
+    que se prueba envolviendo la migración completa + llamadas de prueba en `begin; ... rollback;`
+    contra el proyecto real vía `execute_sql` (nunca `commit`). Para simular `auth.uid()` sin
+    cambiar de rol: `select set_config('request.jwt.claims', '{"sub":"<uuid-real-de-perfiles>","role":"authenticated"}', true);` — alcanza con eso, no hace falta `set local role`. Esto permite
+    reproducir y confirmar bugs reales (ver el bug de `registrar_movimiento_inventario` en la
+    bitácora) con cero costo y cero riesgo, sin crear un branch de Supabase (que sí tiene costo).
+12. **Tablas sin políticas RLS + grants revocados + vistas `security_definer`** es un patrón válido
+    para exponer datos con columnas condicionadas por rol (ver `v_inventario_materiales`): la vista
+    corre como el dueño (bypassa RLS) y hace el filtrado/ocultamiento a mano con `mi_org()` y
+    `case when es_admin() then col else null end`. El linter de seguridad de Supabase marca esto
+    como `security_definer_view` (ERROR) — es un falso positivo conocido si la vista realmente
+    filtra por organización y oculta las columnas sensibles; confirmarlo leyendo la vista, no
+    descartarlo a ciegas.
 
 ## Estado actual (features implementadas)
 
@@ -99,8 +112,24 @@ Supabase, pidiendo nombre/correo/password — no hay registro público).
   ubicación (marca, modelo, **kVA vía selector estandarizado** — ver `selector-kva.tsx`, lista de
   potencias frecuentes + opción manual), historial de servicios, fotos por servicio (hasta 6,
   comprimidas client-side).
-- **Catálogo**: ítems de servicio/mano de obra/repuesto, con **stock** (`cantidad_stock`) y acción
-  de "Descontar" que asigna el consumo a una cotización vía RPC `descontar_stock`.
+- **Catálogo comercial** (`/catalogo/comercial`): ítems de servicio/mano de obra/repuesto con
+  precio/IVA para presupuestos. El `cantidad_stock` viejo queda como **legado**: solo editable si
+  el ítem no migró a Inventario (bloqueado por trigger `proteger_stock_legado_migrado`).
+- **Inventario** (`/catalogo`, reemplaza a la vieja pantalla de "Stock"): materiales físicos
+  trazables con costeo por **promedio ponderado móvil** (`inventario_materiales` +
+  `movimientos_inventario`, migración `0010`). Tipos de movimiento: entrada_inicial, reposición
+  (opcionalmente genera o se vincula a un egreso de tipo material vía
+  `asignaciones_egreso_inventario`), consumo (puede atarse a una cotización), ajuste, reversión,
+  regularización de costo (para saldos migrados sin costo histórico). Todo pasa por RPCs
+  `SECURITY DEFINER` con clave de idempotencia (`crear_material_inventario`,
+  `registrar_movimiento_inventario`, `regularizar_costo_inventario`, `archivar_material_inventario`,
+  `migrar_saldo_catalogo_a_inventario`, `revertir_movimiento_inventario`) — nunca INSERT/UPDATE
+  directo (RLS habilitada sin políticas + grants revocados a `authenticated` en las 3 tablas;
+  solo se lee vía las vistas `v_inventario_materiales`/`v_movimientos_inventario`, que ocultan
+  costos y egresos a quien no sea admin). `descontar_stock` (legado) sigue funcionando para ítems
+  no migrados, pero se bloquea solo si el ítem ya tiene un material de Inventario asociado.
+  Prueba de costeo de referencia: 7 u. @ 200.000 + reposición de 4 u. @ 180.000 → 11 u. @
+  192.727,272727 (coincide exacto entre SQL y `previsualizarReposicion` en `src/lib/calculo/inventario.ts`).
 - **Cotizaciones**: alta/edición/estado (borrador→enviada→aceptada/rechazada), ítems manuales
   (van al PDF) separados de ítems importados de la Calculadora (uso interno, no van al PDF ni
   suman al total — ver punto 9 arriba), observaciones por defecto pre-cargadas, generación y
@@ -177,7 +206,7 @@ src/
     ui/confirmar.ts               Confirmación de borrado vía toast (Sonner)
     auth.ts                       obtenerPerfilActual() — perfil + rol del usuario logueado
 supabase/
-  migrations/0001..0009           Esquema + RLS + fixes incrementales (ver git log para detalle)
+  migrations/0001..0010           Esquema + RLS + fixes incrementales (ver git log para detalle)
   seed.sql                        Datos de ejemplo (ejecutar una sola vez)
 ```
 
@@ -185,6 +214,18 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-26** — Inventario v2 (implementado por Codex en `feature/inventario-v2`, revisado,
+  corregido e integrado): materiales físicos trazables con costeo por promedio ponderado móvil,
+  migración `0010_inventario_v2.sql`. **Bug crítico encontrado y corregido antes de aplicar a
+  producción**: `registrar_movimiento_inventario` referenciaba un parámetro inexistente
+  (`p_costo_unitario` en vez de `p_costo_unitario_gs`) en 7 lugares — fallaba con "column does not
+  exist" en TODA llamada real. Reproducido y luego verificado el fix contra el esquema real en
+  Supabase usando transacciones `begin; ... rollback;` (sin crear un branch pago). También se
+  corrigió un mojibake de encoding en mensajes de error SQL y un nombre de cliente hardcodeado
+  ("Presupuesto") en el selector de cotizaciones del formulario de consumo. Ver puntos 11-12 de
+  "Convenciones de trabajo" para el método de validación y una nota sobre el linter de seguridad.
+  `/catalogo` ahora es Inventario; el catálogo comercial (precios para presupuestos) se movió a
+  `/catalogo/comercial`.
 - **2026-12-26** — Rediseño premium del dashboard de Finanzas (estilo app bancaria),
   reutilizando el sistema de diseño de Presupuestos. Nuevos componentes genéricos
   `ControlSegmentado` y `MenuContextual` (Editar/Eliminar dejan de estar siempre
