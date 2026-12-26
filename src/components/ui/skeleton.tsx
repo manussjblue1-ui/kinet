@@ -2,13 +2,17 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-slate-200 ${className}`} />;
 }
 
-/** Listado con banner de título + (opcional) botón, buscador y pestañas, + N filas tipo tarjeta. */
+/** Listado con banner de título + (opcional) saludo, resumen, botón, buscador y pestañas, + N filas tipo tarjeta. */
 export function SkeletonPaginaLista({
+  conSaludo = false,
+  conResumen = false,
   conBoton = false,
   conBuscador = false,
   conPestañas = false,
   filas = 6,
 }: {
+  conSaludo?: boolean;
+  conResumen?: boolean;
   conBoton?: boolean;
   conBuscador?: boolean;
   conPestañas?: boolean;
@@ -16,6 +20,14 @@ export function SkeletonPaginaLista({
 }) {
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
+      {conSaludo && <Skeleton className="mb-3 h-5 w-48" />}
+      {conResumen && (
+        <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-[52px] rounded-xl" />
+          ))}
+        </div>
+      )}
       <Skeleton className="mb-4 h-[72px] rounded-2xl" />
       {conBoton && <Skeleton className="mb-4 h-11 rounded-lg" />}
       {conBuscador && <Skeleton className="mb-3 h-11 rounded-lg" />}

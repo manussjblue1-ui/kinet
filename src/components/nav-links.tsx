@@ -136,7 +136,7 @@ export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
       )}
 
       <nav
-        className="fixed inset-x-3 z-40 flex items-center justify-around rounded-2xl bg-marino px-1 py-1.5 shadow-lg md:hidden"
+        className="fixed inset-x-3 z-40 flex items-center justify-around rounded-2xl bg-marino px-1.5 py-2 shadow-lg shadow-black/20 md:hidden"
         style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         aria-label="Navegación principal"
       >
@@ -154,11 +154,12 @@ export function NavBarraInferior({ esAdmin }: { esAdmin: boolean }) {
           <button
             type="button"
             onClick={() => setMasAbierto((v) => !v)}
-            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium ${
-              masAbierto || hayActivoEnResto ? "text-white" : "text-white/70"
+            aria-expanded={masAbierto}
+            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium focus-visible:outline-amarillo ${
+              masAbierto || hayActivoEnResto ? "text-white" : "text-white/80"
             }`}
           >
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full ${masAbierto || hayActivoEnResto ? "bg-amarillo text-marino" : ""}`}>
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${masAbierto || hayActivoEnResto ? "bg-amarillo text-marino" : ""}`}>
               <IconoMas />
             </span>
             Más
@@ -185,12 +186,12 @@ function EnlaceInferior({
     <Link
       href={href}
       onClick={onClick}
-      className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium ${
-        activo ? "text-white" : "text-white/70"
+      className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium focus-visible:outline-amarillo ${
+        activo ? "text-white" : "text-white/80"
       }`}
       aria-current={activo ? "page" : undefined}
     >
-      <span className={`flex h-8 w-8 items-center justify-center rounded-full ${activo ? "bg-amarillo text-marino" : ""}`}>
+      <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${activo ? "bg-amarillo text-marino" : ""}`}>
         {children}
       </span>
       {etiqueta}

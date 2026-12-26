@@ -12,7 +12,7 @@ export function BotonFlotanteCalculadora({ clientes }: { clientes: ClienteOpcion
         type="button"
         onClick={() => setAbierto(true)}
         aria-label="Abrir calculadora de presupuesto"
-        className="fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-amarillo text-marino shadow-lg"
+        className="fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-amarillo text-marino shadow-lg shadow-black/25 transition-transform active:scale-95"
         style={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))" }}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-7 w-7">

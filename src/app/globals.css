@@ -1,17 +1,27 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens de KINET EAS — fuente única para todos los módulos.
+ * Escala de espaciado: se usa la escala por defecto de Tailwind (4px por unidad),
+ * que ya cubre 4/8/12/16/24/32px como p-1/p-2/p-3/p-4/p-6/p-8 — no hace falta
+ * redefinirla, solo usarla con consistencia.
+ */
 :root {
-  --background: #f3f6fb;
-  --foreground: #162b5a;
+  --background: #f4f6fa;
+  --foreground: #172033;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-marino: #162b5a;
+  --color-marino: #142850;
   --color-marino-700: #0f1f42;
-  --color-amarillo: #f2c23e;
-  --color-texto-secundario: #4a5878;
+  --color-amarillo: #f5c542;
+  --color-superficie: #ffffff;
+  --color-texto-secundario: #64748b;
+  --color-exito: #16a34a;
+  --color-info: #2563eb;
+  --color-error: #dc2626;
   --font-sans: var(--font-inter);
 }
 
@@ -28,4 +38,22 @@ input,
 select,
 textarea {
   font-size: 16px;
+}
+
+/* Foco visible consistente para teclado/lector de pantalla en toda la app. */
+:focus-visible {
+  outline: 2px solid var(--color-marino);
+  outline-offset: 2px;
+}
+
+/* Respeta la preferencia del sistema de reducir animaciones (skeletons, toasts, transiciones). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

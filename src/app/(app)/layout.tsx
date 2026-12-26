@@ -17,14 +17,17 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <NavLateral esAdmin={esAdmin} />
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 bg-white px-4 py-2 md:px-6">
-          <Link href="/cotizaciones" className="flex shrink-0 items-center gap-2" aria-label="Ir a Presupuestos">
+        <header
+          className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-6"
+          style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "0.5rem" }}
+        >
+          <Link href="/cotizaciones" className="flex min-w-0 shrink-0 items-center gap-2" aria-label="Ir a Presupuestos">
             <Image src="/icons/marca.png" alt="" width={34} height={27} priority aria-hidden="true" />
-            <span className="text-lg font-bold text-marino">
+            <span className="truncate text-lg font-bold text-marino">
               KINET <span className="text-amarillo">EAS</span>
             </span>
           </Link>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-1">
             <BotonNotificaciones />
             {perfil && <MenuCuenta nombre={perfil.nombre} rol={perfil.rol} />}
           </div>

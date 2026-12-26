@@ -22,7 +22,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#162b5a",
+  themeColor: "#142850",
+  // Sin esto, env(safe-area-inset-*) devuelve 0 en iOS: el contenido pasaría por
+  // debajo del notch/home indicator en vez de respetarlo (nav inferior, calculadora flotante).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
