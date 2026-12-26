@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { materialInventarioSchema } from "@/lib/validaciones/inventario";
 
@@ -37,7 +38,11 @@ export function InventarioForm() {
       p_clave_idempotencia: claveRef.current,
     });
     setEnviando(false);
-    if (errorDb || !data) return setError(errorDb?.message.startsWith("INV_") ? errorDb.message : "No se pudo crear el material");
+    if (errorDb || !data) {
+      const mensaje = errorDb?.message.startsWith("INV_") ? errorDb.message : "No se pudo crear el material";
+      setError(mensaje); toast.error(mensaje); return;
+    }
+    toast.success("Material creado");
     router.push(`/catalogo/inventario/${data}`);
     router.refresh();
   }

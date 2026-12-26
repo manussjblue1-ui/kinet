@@ -222,19 +222,19 @@ begin
   if p_cotizacion_id is not null and not exists (select 1 from public.cotizaciones q where q.id = p_cotizacion_id and q.organizacion_id = v_org) then
     raise exception 'INV_COTIZACION_INVALIDA';
   end if;
-  v_entrada := p_tipo in ('entrada_inicial','reposicion') or (p_tipo = 'ajuste' and p_costo_unitario is not null);
-  v_salida := p_tipo = 'consumo' or (p_tipo = 'ajuste' and p_costo_unitario is null);
+  v_entrada := p_tipo in ('entrada_inicial','reposicion') or (p_tipo = 'ajuste' and p_costo_unitario_gs is not null);
+  v_salida := p_tipo = 'consumo' or (p_tipo = 'ajuste' and p_costo_unitario_gs is null);
   if p_tipo <> 'consumo' and not v_admin then raise exception 'INV_NO_AUTORIZADO'; end if;
   if p_tipo = 'ajuste' and coalesce(btrim(p_observaciones), '') = '' then raise exception 'INV_MOTIVO_REQUERIDO'; end if;
   if p_tipo = 'consumo' and (p_modo_financiero <> 'solo_inventario' or p_egreso_id is not null or p_monto_egreso_gs is not null or p_medio_egreso is not null) then
     raise exception 'INV_EGRESO_NO_ESPERADO';
   end if;
-  if p_tipo in ('entrada_inicial','reposicion') and p_costo_unitario is null then raise exception 'INV_COSTO_REQUERIDO'; end if;
-  if p_costo_unitario is not null and p_costo_unitario < 0 then raise exception 'INV_COSTO_INVALIDO'; end if;
+  if p_tipo in ('entrada_inicial','reposicion') and p_costo_unitario_gs is null then raise exception 'INV_COSTO_REQUERIDO'; end if;
+  if p_costo_unitario_gs is not null and p_costo_unitario_gs < 0 then raise exception 'INV_COSTO_INVALIDO'; end if;
   if v_salida and v_material.cantidad_disponible < p_cantidad then raise exception 'INV_STOCK_INSUFICIENTE'; end if;
 
   if v_entrada then
-    v_total_entrada := p_cantidad * p_costo_unitario;
+    v_total_entrada := p_cantidad * p_costo_unitario_gs;
     if p_modo_financiero not in ('solo_inventario','nuevo_egreso','egreso_existente') then raise exception 'INV_MODO_FINANCIERO_INVALIDO'; end if;
     if p_modo_financiero <> 'solo_inventario' then
       if not v_admin then raise exception 'INV_NO_AUTORIZADO'; end if;
@@ -377,7 +377,7 @@ begin
 end $$;
 
 -- Vistas seguras: operadores reciben solo información operativa, nunca costos ni egresos.
--- La reversiÃ³n deja el original intacto. Un movimiento vinculado a egreso requiere correcciÃ³n financiera separada.
+-- La reversión deja el original intacto. Un movimiento vinculado a egreso requiere corrección financiera separada.
 create or replace function public.revertir_movimiento_inventario(
   p_movimiento_id uuid, p_fecha_efectiva date, p_observaciones text, p_clave_idempotencia uuid default null
 )
@@ -394,7 +394,7 @@ begin
   if not found then raise exception 'INV_MOVIMIENTO_NO_ENCONTRADO'; end if;
   if v_original.tipo in ('regularizacion_costo','reversion') then raise exception 'INV_MOVIMIENTO_NO_REVERSIBLE'; end if;
   if exists (select 1 from public.asignaciones_egreso_inventario a where a.movimiento_id = v_original.id) then
-    raise exception 'INV_REVERSION_EGRESO_VINCULADO: registre una correcciÃ³n financiera explÃ­cita';
+    raise exception 'INV_REVERSION_EGRESO_VINCULADO: registre una corrección financiera explícita';
   end if;
   v_payload := jsonb_build_object('original',p_movimiento_id,'fecha',p_fecha_efectiva,'observaciones',p_observaciones);
   if p_clave_idempotencia is not null then
@@ -406,7 +406,7 @@ begin
   end if;
   select * into v_material from public.inventario_materiales m where m.id = v_original.material_id and m.organizacion_id = v_org for update;
   select max(mv.fecha_efectiva) into v_ultimo from public.movimientos_inventario mv where mv.material_id = v_original.material_id;
-  if p_fecha_efectiva < v_ultimo then raise exception 'INV_FECHA_RETROACTIVA: el Ãºltimo movimiento es %', v_ultimo; end if;
+  if p_fecha_efectiva < v_ultimo then raise exception 'INV_FECHA_RETROACTIVA: el último movimiento es %', v_ultimo; end if;
   v_entrada := v_original.tipo = 'consumo' or (v_original.tipo = 'ajuste' and v_original.costo_unitario_gs is null);
   if not v_entrada and v_material.cantidad_disponible < v_original.cantidad then raise exception 'INV_STOCK_INSUFICIENTE'; end if;
   if v_entrada then

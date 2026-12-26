@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { previsualizarConsumo, previsualizarReposicion } from "@/lib/calculo/inventario";
 import { consumoInventarioSchema, reposicionInventarioSchema } from "@/lib/validaciones/inventario";
@@ -62,7 +63,11 @@ function FormularioReposicion({ material, egresos, alListo }: { material: { id: 
       p_medio_egreso: modo === "nuevo_egreso" ? (valido.data.medioEgreso || null) : null, p_clave_idempotencia: clave.current,
     });
     setEnviando(false);
-    if (errorDb) return setError(errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar la reposición");
+    if (errorDb) {
+      const mensaje = errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar la reposición";
+      setError(mensaje); toast.error(mensaje); return;
+    }
+    toast.success("Reposición registrada");
     router.refresh(); alListo();
   }
   return <form onSubmit={guardar} className="grid gap-3 border-t border-slate-100 pt-3">
@@ -90,7 +95,12 @@ function FormularioConsumo({ material, cotizaciones, alListo }: { material: { id
     if (valido.data.cantidad > material.cantidad) return setError("No hay existencias suficientes");
     clave.current ??= crypto.randomUUID(); setEnviando(true);
     const { error: errorDb } = await createClient().rpc("registrar_movimiento_inventario", { p_material_id: material.id, p_tipo: "consumo", p_cantidad: valido.data.cantidad, p_costo_unitario_gs: null, p_fecha_efectiva: valido.data.fechaEfectiva, p_cotizacion_id: valido.data.cotizacionId ?? null, p_observaciones: valido.data.observaciones || null, p_clave_idempotencia: clave.current });
-    setEnviando(false); if (errorDb) return setError(errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar el uso");
+    setEnviando(false);
+    if (errorDb) {
+      const mensaje = errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar el uso";
+      setError(mensaje); toast.error(mensaje); return;
+    }
+    toast.success("Uso registrado");
     router.refresh(); alListo();
   }
   return <form onSubmit={guardar} className="grid gap-3 border-t border-slate-100 pt-3"><p className="text-sm font-semibold text-marino">Registrar consumo real</p><p className="text-xs text-texto-secundario">Disponible: {material.cantidad}</p><Entrada etiqueta="Cantidad utilizada" value={cantidad} onChange={setCantidad} step={material.permiteDecimales ? "0.001" : "1"} /><label className="grid gap-1 text-xs font-medium text-texto-secundario">Fecha de utilización<input name="fechaEfectiva" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="campo-inventario" /></label><select name="cotizacionId" className="campo-inventario"><option value="">Uso interno (sin presupuesto)</option>{cotizaciones.map((cotizacion) => <option key={cotizacion.id} value={cotizacion.id}>{cotizacion.codigo} · {cotizacion.cliente}</option>)}</select><textarea name="observaciones" rows={2} maxLength={1000} placeholder="Observaciones (opcional)" className="campo-inventario h-auto py-2" />{restante && <p className="rounded-lg bg-slate-50 p-2 text-xs text-texto-secundario">Existencias restantes: <b>{restante}</b></p>}{error && <p role="alert" className="text-xs text-red-600">{error}</p>}<div className="flex gap-2"><button disabled={enviando} className="min-h-[44px] rounded-xl bg-marino px-4 text-sm font-semibold text-white disabled:opacity-60">{enviando ? "Guardando…" : "Confirmar uso"}</button><button type="button" onClick={alListo} className="min-h-[44px] px-3 text-sm text-texto-secundario">Cancelar</button></div></form>;

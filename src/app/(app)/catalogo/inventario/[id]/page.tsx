@@ -18,13 +18,23 @@ export default async function DetalleInventario({ params }: { params: Promise<{ 
   const [{ data: material }, { data: movimientos }, { data: cotizaciones }, egresosResultado] = await Promise.all([
     supabase.from("v_inventario_materiales").select("*").eq("id", id).single(),
     supabase.from("v_movimientos_inventario").select("*").eq("material_id", id).order("fecha_efectiva", { ascending: false }).order("creado_en", { ascending: false }).limit(100),
-    supabase.from("cotizaciones").select("id, codigo").order("fecha", { ascending: false }).limit(100),
+    supabase.from("cotizaciones").select("id, codigo, cliente_id").order("fecha", { ascending: false }).limit(100),
     esAdmin
       ? supabase.from("egresos").select("id, descripcion, monto_gs, fecha").eq("tipo", "material").order("fecha", { ascending: false }).limit(100)
       : Promise.resolve({ data: [] as { id: string; descripcion: string | null; monto_gs: number; fecha: string }[] }),
   ]);
   if (!material) notFound();
-  const cotizacionesOpciones = (cotizaciones ?? []).map((cotizacion) => ({ id: cotizacion.id, codigo: cotizacion.codigo, cliente: "Presupuesto" }));
+  const idsClienteCotizacion = [...new Set((cotizaciones ?? []).map((cotizacion) => cotizacion.cliente_id))];
+  const { data: clientesCotizacion } =
+    idsClienteCotizacion.length > 0
+      ? await supabase.from("clientes").select("id, nombre").in("id", idsClienteCotizacion)
+      : { data: [] as { id: string; nombre: string }[] };
+  const nombreClienteCotizacion = new Map((clientesCotizacion ?? []).map((cliente) => [cliente.id, cliente.nombre]));
+  const cotizacionesOpciones = (cotizaciones ?? []).map((cotizacion) => ({
+    id: cotizacion.id,
+    codigo: cotizacion.codigo,
+    cliente: nombreClienteCotizacion.get(cotizacion.cliente_id) ?? "Cliente",
+  }));
   const movimientosRevertidos = new Set((movimientos ?? []).map((movimiento) => movimiento.movimiento_original_id).filter(Boolean));
 
   return (

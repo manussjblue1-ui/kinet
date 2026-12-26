@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { confirmarEliminar } from "@/lib/ui/confirmar";
 
@@ -24,7 +25,11 @@ export function InventarioCorrecciones({
     clave.current ??= crypto.randomUUID(); setEnviando(true); setError(null);
     const { error: errorDb } = await createClient().rpc(nombre, { ...datos, p_clave_idempotencia: clave.current } as never);
     setEnviando(false);
-    if (errorDb) { setError(errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar la corrección"); return false; }
+    if (errorDb) {
+      const mensaje = errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo registrar la corrección";
+      setError(mensaje); toast.error(mensaje); return false;
+    }
+    toast.success("Corrección registrada");
     router.refresh(); setModo(null); clave.current = null; return true;
   }
   async function ajustar(evento: FormEvent<HTMLFormElement>) {
@@ -47,7 +52,11 @@ export function InventarioCorrecciones({
   async function cambiarArchivo() {
     if (activo && !(await confirmarEliminar("El material quedará oculto para nuevas reposiciones; su historial se conserva.", "¿Archivar material?"))) return;
     const { error: errorDb } = await createClient().rpc("archivar_material_inventario", { p_material_id: materialId, p_archivar: activo });
-    if (errorDb) return setError(errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo actualizar el material");
+    if (errorDb) {
+      const mensaje = errorDb.message.startsWith("INV_") ? errorDb.message : "No se pudo actualizar el material";
+      setError(mensaje); toast.error(mensaje); return;
+    }
+    toast.success(activo ? "Material archivado" : "Material reactivado");
     router.refresh();
   }
   const reversibles = movimientos.filter((m) => !m.tieneReversion && !m.esFinanciero && !["regularizacion_costo", "reversion"].includes(m.tipo));
