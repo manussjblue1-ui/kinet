@@ -8,6 +8,7 @@ import type { Database, ServicioLanding } from "@/lib/supabase/types";
 import { ORDEN_SERVICIOS } from "@/lib/landing/contenido";
 import { serviciosContenidoSchema } from "@/lib/validaciones/landing-contenido";
 import { SubidaImagenLanding } from "./subida-imagen-landing";
+import { revalidarLanding } from "./revalidar-landing";
 
 type FilaLanding = Database["public"]["Tables"]["landing_contenido"]["Row"];
 
@@ -60,6 +61,7 @@ export function ServiciosForm({ fila, urlsActuales }: { fila: FilaLanding; urlsA
       return;
     }
     toast.success("Servicios actualizados");
+    await revalidarLanding();
     router.refresh();
   }
 
@@ -72,6 +74,7 @@ export function ServiciosForm({ fila, urlsActuales }: { fila: FilaLanding; urlsA
       .update({ servicios: actualizados })
       .eq("id", fila.id);
     if (errorDb) throw new Error("Se subió la imagen pero no se pudo guardar la referencia");
+    await revalidarLanding();
     router.refresh();
   }
 

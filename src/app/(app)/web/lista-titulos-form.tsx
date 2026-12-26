@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/types";
 import { tituloUnicoSchema } from "@/lib/validaciones/landing-contenido";
+import { revalidarLanding } from "./revalidar-landing";
 import { z } from "zod";
 
 type FilaLanding = Database["public"]["Tables"]["landing_contenido"]["Row"];
@@ -52,6 +53,7 @@ export function ListaTitulosForm({
       return;
     }
     toast.success(`${titulo} actualizado`);
+    await revalidarLanding();
     router.refresh();
   }
 
