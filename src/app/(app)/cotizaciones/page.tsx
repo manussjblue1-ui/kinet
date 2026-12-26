@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { formatearGs } from "@/lib/calculo/formato";
+import { saludoSegunHora } from "@/lib/calculo/fechas";
 import { BotonEliminarCotizacion } from "./boton-eliminar-cotizacion";
 import { BannerTitulo } from "@/components/banner-titulo";
 import { Icono } from "@/components/nav-links";
@@ -67,6 +68,12 @@ export default async function PaginaCotizaciones({
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
+      {perfil && (
+        <p className="mb-2 text-sm font-medium text-texto-secundario">
+          {saludoSegunHora()}, {perfil.nombre}!
+        </p>
+      )}
+
       <div className="mb-4">
         <BannerTitulo
           icono={

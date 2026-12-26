@@ -5,6 +5,16 @@ export function hoyParaguay(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA_PARAGUAY }).format(new Date());
 }
 
+/** Saludo según la hora actual en Paraguay: "Buen día" / "Buenas tardes" / "Buenas noches". */
+export function saludoSegunHora(): string {
+  const hora = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: ZONA_PARAGUAY, hour: "numeric", hourCycle: "h23" }).format(new Date()),
+  );
+  if (hora < 12) return "Buen día";
+  if (hora < 19) return "Buenas tardes";
+  return "Buenas noches";
+}
+
 function aFecha(fechaIso: string): Date {
   return new Date(`${fechaIso}T00:00:00`);
 }
