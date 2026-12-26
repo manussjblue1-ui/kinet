@@ -151,6 +151,12 @@ Supabase, pidiendo nombre/correo/password — no hay registro público).
 - **Calendario**: vista mensual/semanal/diaria de servicios/trabajos agendados.
 - **Configuración** (admin-only): logo, datos de empresa, firmante del PDF, parámetros de
   cotización (prefijo, IVA, redondeo, validez, condición de pago, entrega, texto intro).
+- **Landing pública** (`/`, sin autenticación): página de captación de clientes con hero,
+  servicios, beneficios, "por qué confiar", "cómo trabajamos", proyectos y formulario de
+  presupuesto (arma un mensaje y abre WhatsApp con el número real de la empresa — no crea
+  nada en el sistema). Contenido 100% editable desde **Web** (admin-only, bajo "Más"):
+  textos e imágenes por sección, comprimidas a WebP al subir. El login vive en `/admin`, sin
+  ningún enlace visible desde la landing.
 - **UI/UX**: PWA instalable, banner de título con franjas diagonales + nav inferior flotante
   (branding real de KINET), **toasts de Sonner** (reemplazan `window.confirm`/mensajes genéricos
   del navegador en toda acción de eliminar), **skeletons de carga** (`src/components/ui/skeleton.tsx`)
@@ -189,11 +195,14 @@ src/
     (app)/                        Rutas autenticadas (nav inferior flotante)
       cotizaciones/ (+ [id], nueva)   Presupuestos: listado, detalle/edición, alta
       clientes/ (+ [id], nuevo)       Clientes, ubicaciones, equipos, servicios, fotos
-      catalogo/ (+ [id], nuevo)       Catálogo + stock
+      catalogo/                       Inventario (materiales físicos, ex "Stock")
+      catalogo/comercial/             Catálogo comercial (precios/IVA para presupuestos)
+      catalogo/inventario/ (+ [id], nuevo)  Alta, detalle y movimientos de un material
       finanzas/                       Dashboard cobros/egresos (admin-only)
       mantenimientos/                 Recordatorios por urgencia + mapa
       calendario/                     Vista mensual/semanal/diaria de trabajos
       configuracion/                  Datos de empresa y parámetros (admin-only)
+      web/                            Editor de la landing pública (admin-only)
       loading.tsx en cada ruta         Skeleton de carga (Suspense automático de Next.js)
     api/
       cotizaciones/[id]/pdf/        Route handler: genera el PDF y lo sube a Storage
@@ -214,7 +223,7 @@ src/
     ui/confirmar.ts               Confirmación de borrado vía toast (Sonner)
     auth.ts                       obtenerPerfilActual() — perfil + rol del usuario logueado
 supabase/
-  migrations/0001..0010           Esquema + RLS + fixes incrementales (ver git log para detalle)
+  migrations/0001..0011           Esquema + RLS + fixes incrementales (ver git log para detalle)
   seed.sql                        Datos de ejemplo (ejecutar una sola vez)
 ```
 
@@ -222,6 +231,18 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-26** — Landing pública corporativa (`/`, antes esa ruta redirigía al sistema
+  interno) + sección "Web" en el dashboard (admin-only, bajo "Más") para administrarla sin
+  tocar código: textos e imágenes de inicio, servicios, beneficios, "por qué confiar", "cómo
+  trabajamos" y proyectos — tabla `landing_contenido` (migración `0011`, una fila por
+  organización, lectura pública/escritura admin) + primer bucket **público** del proyecto
+  (`landing`; el resto son privados con URL firmada). El login se movió de `/login` a `/admin`
+  sin ningún enlace visible desde la landing (seguridad por oscuridad a propósito, ver
+  convención 13). Formulario de presupuesto público arma un mensaje y abre WhatsApp con el
+  número real de la empresa — no crea clientes/presupuestos/registros financieros. De paso se
+  corrigió un bug real en `comprimirImagen` (fotos de servicio con mucho detalle a veces no
+  entraban en el límite de 500 KB ni a calidad mínima): ahora también reduce dimensiones
+  progresivamente antes de rechazar la foto.
 - **2026-12-26** — Inventario v2 (implementado por Codex en `feature/inventario-v2`, revisado,
   corregido e integrado): materiales físicos trazables con costeo por promedio ponderado móvil,
   migración `0010_inventario_v2.sql`. **Bug crítico encontrado y corregido antes de aplicar a
