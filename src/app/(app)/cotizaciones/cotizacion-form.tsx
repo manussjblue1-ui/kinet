@@ -10,6 +10,11 @@ import { clienteSchema } from "@/lib/validaciones/clientes";
 import type { CatalogoOpcion, ClienteOpcion, ConfiguracionDefecto, FilaItem, UbicacionOpcion } from "./tipos";
 import type { CalculoItem } from "@/lib/supabase/types";
 
+const OBSERVACIONES_DEFECTO = [
+  "No se realizará ningún servicio expresamente dicho en esta oferta",
+  "No se contempla servicio de asistencia técnica",
+].join("\n");
+
 let contador = 0;
 function nuevaClave() {
   contador += 1;
@@ -81,7 +86,7 @@ export function CotizacionForm({
   const [validezDias, setValidezDias] = useState(existente?.validezDias ?? config.validezDiasDefecto);
   const [condicionPago, setCondicionPago] = useState(existente?.condicionPago ?? config.condicionPagoDefecto);
   const [entrega, setEntrega] = useState(existente?.entrega ?? config.entregaDefecto);
-  const [observaciones, setObservaciones] = useState(existente?.observaciones ?? "");
+  const [observaciones, setObservaciones] = useState(existente?.observaciones ?? OBSERVACIONES_DEFECTO);
   const [items, setItems] = useState<FilaItem[]>(existente?.items ?? [filaVacia()]);
   const itemsVisibles = items.filter((i) => !i.ocultoEnPdf);
   const itemsOcultos = items.filter((i) => i.ocultoEnPdf);

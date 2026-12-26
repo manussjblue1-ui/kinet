@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { catalogoItemSchema } from "@/lib/validaciones/catalogo";
+import { SelectorKva } from "@/components/selector-kva";
 
 interface ValoresIniciales {
   tipo: "servicio" | "mano_obra" | "repuesto";
@@ -107,15 +108,7 @@ export function CatalogoForm({
         </Campo>
 
         <Campo etiqueta="kVA (opcional)">
-          <input
-            name="kva"
-            type="number"
-            step="0.1"
-            min="0"
-            placeholder="Ej.: 33"
-            defaultValue={valores?.kva ?? ""}
-            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
-          />
+          <SelectorKva valorInicial={valores?.kva ?? null} />
         </Campo>
       </div>
 

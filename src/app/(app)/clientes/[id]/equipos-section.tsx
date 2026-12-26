@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { equipoSchema } from "@/lib/validaciones/equipos";
+import { SelectorKva } from "@/components/selector-kva";
 import { clasificarUrgencia, describirDias } from "@/lib/calculo/mantenimiento";
 import { hoyParaguay } from "@/lib/calculo/fechas";
 
@@ -203,15 +204,7 @@ function FormularioEquipo({
         />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <input
-          name="kva"
-          type="number"
-          step="0.1"
-          min="0"
-          placeholder="kVA"
-          defaultValue={valores?.kva ?? ""}
-          className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
-        />
+        <SelectorKva valorInicial={valores?.kva ?? null} compacto />
         <input
           name="numeroSerie"
           placeholder="N° de serie"
