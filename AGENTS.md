@@ -185,6 +185,15 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-26** — Rediseño premium del dashboard de Finanzas (estilo app bancaria),
+  reutilizando el sistema de diseño de Presupuestos. Nuevos componentes genéricos
+  `ControlSegmentado` y `MenuContextual` (Editar/Eliminar dejan de estar siempre
+  visibles). Tarjetas de indicadores con ícono + acento semántico; "Ganancia/Pérdida"
+  ahora distingue positivo/negativo/cero (antes cero contaba como ganancia verde) —
+  fórmula y denominación sin cambios, pendiente de decisión de negocio (ver nota:
+  `ganancia = cobrado - inversión - gastos`, podría llamarse "Resultado neto de caja").
+  Gráfico más bajo (210px) con selector de rango como dropdown. Sin cambios de esquema,
+  RLS ni autenticación.
 - **2026-12-26** — Documentación de contexto para agentes (`AGENTS.md`/`CLAUDE.md`) +
   rediseño premium mobile-first de Presupuestos y componentes globales (header, nav
   inferior, calculadora flotante): tokens de color/espaciado centralizados, notificaciones
