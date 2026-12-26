@@ -1,15 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 export function BotonQuitarUbicacion({ ubicacionId, nombre }: { ubicacionId: string; nombre: string }) {
   const router = useRouter();
 
   async function quitar() {
-    if (!window.confirm(`¿Querés eliminar la ubicación "${nombre}"? Los equipos cargados ahí también se eliminan.`)) return;
+    const confirmado = await confirmarEliminar(
+      `¿Querés eliminar la ubicación "${nombre}"? Los equipos cargados ahí también se eliminan.`,
+    );
+    if (!confirmado) return;
+
     const supabase = createClient();
-    await supabase.from("ubicaciones").delete().eq("id", ubicacionId);
+    const { error } = await supabase.from("ubicaciones").delete().eq("id", ubicacionId);
+    if (error) {
+      toast.error("No se pudo eliminar la ubicación");
+      return;
+    }
+    toast.success(`Ubicación "${nombre}" eliminada`);
     router.refresh();
   }
 

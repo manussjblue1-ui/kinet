@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { comprimirImagen } from "@/lib/imagenes/comprimir";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 const MAXIMO_FOTOS = 6;
 const TAMANO_MAXIMO_BYTES = 500_000;
@@ -67,11 +69,18 @@ export function FotosServicio({
   }
 
   async function quitarFoto(foto: FotoServicio) {
-    if (!window.confirm("¿Querés eliminar esta foto?")) return;
+    const confirmado = await confirmarEliminar("¿Querés eliminar esta foto?");
+    if (!confirmado) return;
+
     const supabase = createClient();
     await supabase.storage.from("servicios").remove([foto.path]);
-    await supabase.from("archivos").delete().eq("id", foto.id);
+    const { error } = await supabase.from("archivos").delete().eq("id", foto.id);
+    if (error) {
+      toast.error("No se pudo eliminar la foto");
+      return;
+    }
     setFotos((prev) => prev.filter((f) => f.id !== foto.id));
+    toast.success("Foto eliminada");
   }
 
   return (

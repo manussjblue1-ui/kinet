@@ -2,22 +2,30 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 export function BotonEliminarCotizacion({ id, codigo }: { id: string; codigo: string }) {
   const router = useRouter();
   const [eliminando, setEliminando] = useState(false);
 
   async function eliminar() {
-    const confirmado = window.confirm(
+    const confirmado = await confirmarEliminar(
       `¿Querés eliminar el presupuesto "${codigo}"? Esta acción no se puede deshacer.`,
     );
     if (!confirmado) return;
 
     setEliminando(true);
     const supabase = createClient();
-    await supabase.from("cotizaciones").delete().eq("id", id);
+    const { error } = await supabase.from("cotizaciones").delete().eq("id", id);
     setEliminando(false);
+
+    if (error) {
+      toast.error("No se pudo eliminar el presupuesto");
+      return;
+    }
+    toast.success(`Presupuesto "${codigo}" eliminado`);
     router.refresh();
   }
 

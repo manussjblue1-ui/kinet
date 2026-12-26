@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
 
@@ -30,6 +31,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col overflow-x-hidden bg-background text-foreground">
         {children}
         <RegistrarServiceWorker />
+        <Toaster
+          position="top-center"
+          theme="light"
+          richColors
+          toastOptions={{
+            classNames: {
+              toast: "!rounded-xl !shadow-lg",
+              actionButton: "!bg-marino !text-white",
+              cancelButton: "!bg-slate-100 !text-texto-secundario",
+            },
+          }}
+        />
       </body>
     </html>
   );

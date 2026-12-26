@@ -2,9 +2,11 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { equipoSchema } from "@/lib/validaciones/equipos";
 import { SelectorKva } from "@/components/selector-kva";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 import { clasificarUrgencia, describirDias } from "@/lib/calculo/mantenimiento";
 import { hoyParaguay } from "@/lib/calculo/fechas";
 
@@ -50,9 +52,16 @@ export function EquiposSection({
   const [editando, setEditando] = useState<EquipoFila | null>(null);
 
   async function quitar(equipoId: string, nombreEquipo: string) {
-    if (!window.confirm(`¿Querés eliminar el equipo "${nombreEquipo}"?`)) return;
+    const confirmado = await confirmarEliminar(`¿Querés eliminar el equipo "${nombreEquipo}"?`);
+    if (!confirmado) return;
+
     const supabase = createClient();
-    await supabase.from("equipos").delete().eq("id", equipoId);
+    const { error } = await supabase.from("equipos").delete().eq("id", equipoId);
+    if (error) {
+      toast.error("No se pudo eliminar el equipo");
+      return;
+    }
+    toast.success(`Equipo "${nombreEquipo}" eliminado`);
     router.refresh();
   }
 

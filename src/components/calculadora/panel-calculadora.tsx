@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatearGs } from "@/lib/calculo/formato";
 import { calculoSchema } from "@/lib/validaciones/calculadora";
 import type { CalculoItem } from "@/lib/supabase/types";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 export interface ClienteOpcionCalculadora {
   id: string;
@@ -181,12 +183,20 @@ export function PanelCalculadora({
   }
 
   async function eliminarGuardado(id: string) {
-    if (!window.confirm("¿Querés eliminar este cálculo guardado? Esta acción no se puede deshacer.")) return;
+    const confirmado = await confirmarEliminar("¿Querés eliminar este cálculo guardado? Esta acción no se puede deshacer.");
+    if (!confirmado) return;
+
     setEliminandoId(id);
     const supabase = createClient();
-    await supabase.from("calculos").delete().eq("id", id);
-    setGuardados((prev) => (prev ?? []).filter((g) => g.id !== id));
+    const { error } = await supabase.from("calculos").delete().eq("id", id);
     setEliminandoId(null);
+
+    if (error) {
+      toast.error("No se pudo eliminar el cálculo");
+      return;
+    }
+    setGuardados((prev) => (prev ?? []).filter((g) => g.id !== id));
+    toast.success("Cálculo eliminado");
   }
 
   return (

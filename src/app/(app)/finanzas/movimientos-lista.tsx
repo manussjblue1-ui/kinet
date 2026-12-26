@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatearGs } from "@/lib/calculo/formato";
 import { FormCobro } from "@/components/finanzas/form-cobro";
 import { FormEgreso, type CategoriaEgresoOpcion } from "@/components/finanzas/form-egreso";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 export interface MovimientoFila {
   movId: string;
@@ -37,11 +39,21 @@ export function MovimientosLista({
 
   async function eliminar(m: MovimientoFila) {
     const tipoTexto = m.clase === "cobro" ? "el cobro" : "el gasto";
-    if (!window.confirm(`¿Querés eliminar ${tipoTexto} "${m.etiqueta}" (${formatearGs(m.montoGs)})? No se puede deshacer.`)) return;
+    const confirmado = await confirmarEliminar(
+      `¿Querés eliminar ${tipoTexto} "${m.etiqueta}" (${formatearGs(m.montoGs)})? No se puede deshacer.`,
+    );
+    if (!confirmado) return;
+
     setEliminando(m.movId);
     const supabase = createClient();
-    await supabase.from(m.clase === "cobro" ? "cobros" : "egresos").delete().eq("id", m.id);
+    const { error } = await supabase.from(m.clase === "cobro" ? "cobros" : "egresos").delete().eq("id", m.id);
     setEliminando(null);
+
+    if (error) {
+      toast.error(`No se pudo eliminar ${tipoTexto}`);
+      return;
+    }
+    toast.success(`${m.clase === "cobro" ? "Cobro" : "Gasto"} "${m.etiqueta}" eliminado`);
     router.refresh();
   }
 

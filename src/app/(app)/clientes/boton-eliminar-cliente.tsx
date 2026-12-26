@@ -2,22 +2,30 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { confirmarEliminar } from "@/lib/ui/confirmar";
 
 export function BotonEliminarCliente({ id, nombre }: { id: string; nombre: string }) {
   const router = useRouter();
   const [eliminando, setEliminando] = useState(false);
 
   async function eliminar() {
-    const confirmado = window.confirm(
+    const confirmado = await confirmarEliminar(
       `¿Querés eliminar a "${nombre}"? Vas a dejar de verlo en la lista, pero se conserva su historial de presupuestos y servicios.`,
     );
     if (!confirmado) return;
 
     setEliminando(true);
     const supabase = createClient();
-    await supabase.from("clientes").update({ activo: false }).eq("id", id);
+    const { error } = await supabase.from("clientes").update({ activo: false }).eq("id", id);
     setEliminando(false);
+
+    if (error) {
+      toast.error("No se pudo eliminar el cliente");
+      return;
+    }
+    toast.success(`"${nombre}" eliminado`);
     router.refresh();
   }
 
