@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
 import { formatearGs, formatearGsCompacto } from "@/lib/calculo/formato";
+import { EstadoVacio } from "@/components/ui/estado-vacio";
 
 export interface PuntoFinanzas {
   periodo: string;
@@ -55,57 +56,80 @@ function TooltipPersonalizado({ active, payload, label }: TooltipContentProps) {
   );
 }
 
-export function GraficoFinanzas({ series }: { series: Record<Rango, PuntoFinanzas[]> }) {
+export function GraficoFinanzas({ series, error = false }: { series: Record<Rango, PuntoFinanzas[]>; error?: boolean }) {
   const [rango, setRango] = useState<Rango>("dia");
   const datos = useMemo(
     () => series[rango].map((p) => ({ ...p, etiqueta: formatearEtiquetaPeriodo(p.periodo, rango) })),
     [series, rango],
   );
+  const sinDatos = !error && datos.every((p) => p.cobrado === 0 && p.costos === 0);
 
   return (
     <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="shrink-0 text-sm font-semibold text-marino">Cobrado vs. egresos</h2>
-        <div className="flex min-w-0 gap-1 overflow-x-auto">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="min-w-0 truncate text-sm font-semibold text-marino">Cobrado vs. egresos</h2>
+        <select
+          value={rango}
+          onChange={(e) => setRango(e.target.value as Rango)}
+          aria-label="Período del gráfico"
+          className="h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-marino outline-none focus-visible:border-marino"
+        >
           {RANGOS.map((r) => (
-            <button
-              key={r.clave}
-              type="button"
-              onClick={() => setRango(r.clave)}
-              className={`flex h-9 shrink-0 items-center rounded-full px-3 text-xs font-medium ${
-                rango === r.clave ? "bg-marino text-white" : "bg-slate-100 text-texto-secundario"
-              }`}
-            >
+            <option key={r.clave} value={r.clave}>
               {r.etiqueta}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </div>
 
-      <div className="h-72 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={datos} barGap={2} barCategoryGap="20%">
-            <CartesianGrid vertical={false} stroke={COLOR_GRID} />
-            <XAxis
-              dataKey="etiqueta"
-              tick={{ fontSize: 11, fill: COLOR_EJE }}
-              axisLine={{ stroke: COLOR_GRID }}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: COLOR_EJE }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={(valor: number) => formatearGsCompacto(valor)}
-              width={48}
-            />
-            <Tooltip content={(props) => <TooltipPersonalizado {...props} />} cursor={{ fill: "rgba(22,43,90,0.04)" }} />
-            <Legend wrapperStyle={{ fontSize: 12, color: "#4a5878" }} />
-            <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_COBRADO} radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="costos" name="Egresos" fill={COLOR_COSTOS} radius={[4, 4, 0, 0]} maxBarSize={24} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      {error ? (
+        <EstadoVacio
+          variante="error"
+          titulo="No se pudo cargar el gráfico"
+          descripcion="Probá recargar la página en unos segundos."
+          icono={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+              <path d="M12 9v4 M12 17h.01 M10.3 3.9 2 18a1 1 0 0 0 .9 1.5h18.2a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0Z" />
+            </svg>
+          }
+        />
+      ) : sinDatos ? (
+        <EstadoVacio
+          titulo="Todavía no hay movimientos en este período"
+          descripcion="El gráfico va a mostrar datos en cuanto registres cobros o egresos."
+          icono={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+              <path d="M4 19h16 M8 19v-6 M13 19v-10 M18 19v-4" />
+            </svg>
+          }
+        />
+      ) : (
+        <div className="h-[210px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={datos} barGap={2} barCategoryGap="20%" margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke={COLOR_GRID} />
+              <XAxis
+                dataKey="etiqueta"
+                tick={{ fontSize: 11, fill: COLOR_EJE }}
+                axisLine={{ stroke: COLOR_GRID }}
+                tickLine={false}
+                interval="preserveStartEnd"
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: COLOR_EJE }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(valor: number) => formatearGsCompacto(valor)}
+                width={48}
+              />
+              <Tooltip content={(props) => <TooltipPersonalizado {...props} />} cursor={{ fill: "rgba(20,40,80,0.05)" }} />
+              <Legend wrapperStyle={{ fontSize: 12, color: "#64748b" }} iconType="circle" iconSize={8} />
+              <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_COBRADO} radius={[4, 4, 0, 0]} maxBarSize={24} />
+              <Bar dataKey="costos" name="Egresos" fill={COLOR_COSTOS} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }

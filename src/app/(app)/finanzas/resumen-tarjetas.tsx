@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { formatearGs } from "@/lib/calculo/formato";
+import { ControlSegmentado, claseItemSegmentado } from "@/components/ui/control-segmentado";
+import { EstadoVacio } from "@/components/ui/estado-vacio";
 
 export interface ResumenPeriodo {
   cobrado: number;
@@ -19,70 +21,140 @@ const PERIODOS = [
 
 type Periodo = (typeof PERIODOS)[number]["clave"];
 
-export function ResumenTarjetas({ datos }: { datos: Record<Periodo, ResumenPeriodo> }) {
+function IconoIngreso() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+      <path d="M12 3v12 M7 10l5 5 5-5 M4 21h16" />
+    </svg>
+  );
+}
+
+function IconoEgreso() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+      <path d="M12 21V9 M7 14l5-5 5 5 M4 3h16" />
+    </svg>
+  );
+}
+
+function IconoResultado({ signo }: { signo: 1 | 0 | -1 }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`h-4 w-4 ${signo < 0 ? "-scale-y-100" : ""}`}
+    >
+      <path d="m3 16 6-6 4 4 8-8" />
+      <path d="M21 6h-4 M21 6v4" />
+    </svg>
+  );
+}
+
+function IconoServicios() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+      <path d="M14.7 6.3a4 4 0 0 1-5.6 5.6l-6.1 6.1a2 2 0 0 0 2.8 2.8l6.1-6.1a4 4 0 0 1 5.6-5.6l-2.8 2.8-2-2 2.8-2.8Z" />
+    </svg>
+  );
+}
+
+export function ResumenTarjetas({ datos, error = false }: { datos: Record<Periodo, ResumenPeriodo>; error?: boolean }) {
   const [periodo, setPeriodo] = useState<Periodo>("hoy");
   const r = datos[periodo];
-  const esGanancia = r.ganancia >= 0;
+  const signoGanancia: 1 | 0 | -1 = r.ganancia > 0 ? 1 : r.ganancia < 0 ? -1 : 0;
+  const colorGanancia = signoGanancia === 1 ? "exito" : signoGanancia === -1 ? "error" : "marino";
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 overflow-x-auto">
+      <ControlSegmentado>
         {PERIODOS.map((p) => (
           <button
             key={p.clave}
             type="button"
+            role="tab"
+            aria-selected={periodo === p.clave}
             onClick={() => setPeriodo(p.clave)}
-            className={`flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-sm font-medium ${
-              periodo === p.clave ? "bg-marino text-white" : "bg-white text-texto-secundario"
-            }`}
+            className={claseItemSegmentado(periodo === p.clave)}
           >
             {p.etiqueta}
           </button>
         ))}
-      </div>
+      </ControlSegmentado>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tarjeta etiqueta="Cobrado" valor={formatearGs(r.cobrado)} />
-        <Tarjeta
-          etiqueta="Egresos"
-          valor={formatearGs(r.inversion + r.gastos)}
-          detalle={`Material ${formatearGs(r.inversion)} · Operativo ${formatearGs(r.gastos)}`}
+      {error ? (
+        <EstadoVacio
+          variante="error"
+          titulo="No se pudieron cargar los indicadores"
+          descripcion="Probá recargar la página en unos segundos."
+          icono={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+              <path d="M12 9v4 M12 17h.01 M10.3 3.9 2 18a1 1 0 0 0 .9 1.5h18.2a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0Z" />
+            </svg>
+          }
         />
-        <Tarjeta
-          etiqueta={esGanancia ? "▲ Ganancia" : "▼ Pérdida"}
-          valor={formatearGs(Math.abs(r.ganancia))}
-          colorValor={esGanancia ? "#0ca30c" : "#d03b3b"}
-          destacada
-        />
-        <Tarjeta etiqueta="Servicios" valor={String(r.cantServicios)} />
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Tarjeta etiqueta="Cobrado" valor={formatearGs(r.cobrado)} color="exito" icono={<IconoIngreso />} />
+          <Tarjeta
+            etiqueta="Egresos"
+            valor={formatearGs(r.inversion + r.gastos)}
+            color="error"
+            icono={<IconoEgreso />}
+            detalle={`Material ${formatearGs(r.inversion)} · Operativo ${formatearGs(r.gastos)}`}
+          />
+          <Tarjeta
+            etiqueta={signoGanancia === 1 ? "Ganancia" : signoGanancia === -1 ? "Pérdida" : "Ganancia"}
+            valor={formatearGs(Math.abs(r.ganancia))}
+            color={colorGanancia}
+            icono={<IconoResultado signo={signoGanancia} />}
+            valorColoreado
+            destacada
+          />
+          <Tarjeta etiqueta="Servicios" valor={String(r.cantServicios)} color="info" icono={<IconoServicios />} />
+        </div>
+      )}
     </div>
   );
 }
+
+const COLOR_TEXTO = {
+  exito: "text-exito",
+  error: "text-error",
+  info: "text-info",
+  marino: "text-marino",
+} as const;
 
 function Tarjeta({
   etiqueta,
   valor,
   detalle,
-  colorValor,
+  icono,
+  color,
+  valorColoreado = false,
   destacada,
 }: {
   etiqueta: string;
   valor: string;
   detalle?: string;
-  colorValor?: string;
+  icono: ReactNode;
+  color: keyof typeof COLOR_TEXTO;
+  valorColoreado?: boolean;
   destacada?: boolean;
 }) {
   return (
-    <div className={`min-w-0 rounded-xl bg-white p-3 shadow-sm sm:p-4 ${destacada ? "ring-1 ring-marino/10" : ""}`}>
-      <p className="truncate text-xs text-texto-secundario">{etiqueta}</p>
-      <p
-        className="mt-1 break-words text-base font-semibold text-marino sm:text-xl"
-        style={colorValor ? { color: colorValor } : undefined}
-      >
-        {valor}
-      </p>
-      {detalle && <p className="mt-1 text-[11px] leading-tight text-texto-secundario">{detalle}</p>}
+    <div className={`flex min-w-0 flex-col gap-1 rounded-xl bg-white p-3 shadow-sm sm:p-4 ${destacada ? "ring-1 ring-marino/10" : ""}`}>
+      {/* El acento de color va en el ícono/etiqueta; el importe grande queda en tinta neutra
+          (salvo Ganancia/Pérdida, donde el color ES la señal: positivo/negativo/cero). */}
+      <span className={`flex items-center gap-1.5 truncate text-xs font-medium ${COLOR_TEXTO[color]}`}>
+        {icono}
+        {etiqueta}
+      </span>
+      <p className={`truncate text-base font-bold tabular-nums sm:text-xl ${valorColoreado ? COLOR_TEXTO[color] : "text-marino"}`}>{valor}</p>
+      {detalle && <p className="text-[11px] leading-tight text-texto-secundario">{detalle}</p>}
     </div>
   );
 }

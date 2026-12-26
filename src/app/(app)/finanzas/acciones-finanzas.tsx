@@ -40,20 +40,26 @@ export function AccionesFinanzas({
 
   if (!accion) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setAccion("ingreso")}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-exito px-3 text-sm font-semibold text-white shadow-sm active:scale-[0.99]"
         >
-          + Nuevo ingreso
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
+            <path d="M12 5v14 M5 12h14" />
+          </svg>
+          Nuevo ingreso
         </button>
         <button
           type="button"
           onClick={() => setAccion("egreso")}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-error px-3 text-sm font-semibold text-white shadow-sm active:scale-[0.99]"
         >
-          + Nuevo egreso
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
+            <path d="M12 5v14 M5 12h14" />
+          </svg>
+          Nuevo egreso
         </button>
       </div>
     );

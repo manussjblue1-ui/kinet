@@ -1,8 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { hoyParaguay, inicioSemana, inicioMes, restarDias, inicioMesesAtras } from "@/lib/calculo/fechas";
+import { BannerTitulo } from "@/components/banner-titulo";
+import { ControlSegmentado, claseItemSegmentado } from "@/components/ui/control-segmentado";
+import { Icono } from "@/components/nav-links";
+import Link from "next/link";
 import { ResumenTarjetas, type ResumenPeriodo } from "./resumen-tarjetas";
 import { GraficoFinanzas, type PuntoFinanzas } from "./grafico-finanzas";
 import { MovimientosLista, type MovimientoFila } from "./movimientos-lista";
@@ -59,24 +62,29 @@ export default async function PaginaFinanzas({
     }));
   }
 
-  const [{ data: cobros }, { data: egresos }, { data: categorias }, { data: clientes }] = await Promise.all([
-    vista !== "egresos"
-      ? supabase
-          .from("cobros")
-          .select("id, servicio_id, monto_gs, fecha, medio, nro_factura")
-          .order("fecha", { ascending: false })
-          .limit(LIMITE_MOVIMIENTOS)
-      : Promise.resolve({ data: [] }),
-    vista !== "ingresos"
-      ? supabase
-          .from("egresos")
-          .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
-          .order("fecha", { ascending: false })
-          .limit(LIMITE_MOVIMIENTOS)
-      : Promise.resolve({ data: [] }),
-    supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
-    supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
-  ]);
+  const errorIndicadores = Boolean(resHoy.error || resSemana.error || resMes.error);
+  const errorGrafico = Boolean(serieDias.error || serieSemanas.error || serieMeses.error);
+
+  const [{ data: cobros, error: errorCobros }, { data: egresos, error: errorEgresos }, { data: categorias }, { data: clientes }] =
+    await Promise.all([
+      vista !== "egresos"
+        ? supabase
+            .from("cobros")
+            .select("id, servicio_id, monto_gs, fecha, medio, nro_factura")
+            .order("fecha", { ascending: false })
+            .limit(LIMITE_MOVIMIENTOS)
+        : Promise.resolve({ data: [], error: null }),
+      vista !== "ingresos"
+        ? supabase
+            .from("egresos")
+            .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
+            .order("fecha", { ascending: false })
+            .limit(LIMITE_MOVIMIENTOS)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
+      supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
+    ]);
+  const errorMovimientos = Boolean(errorCobros || errorEgresos);
 
   const idsServicio = [
     ...new Set([...(cobros ?? []).map((c) => c.servicio_id), ...(egresos ?? []).map((e) => e.servicio_id)].filter(
@@ -194,8 +202,17 @@ export default async function PaginaFinanzas({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
-      <h1 className="text-xl font-bold text-marino">Finanzas</h1>
+    <div className="mx-auto max-w-3xl space-y-4 p-4 pb-8 md:p-6">
+      <BannerTitulo
+        subtitulo="Control de ingresos, egresos y resultados"
+        icono={
+          <Icono>
+            <path d="M4 19h16 M8 19v-6 M13 19v-10 M18 19v-4" />
+          </Icono>
+        }
+      >
+        Finanzas
+      </BannerTitulo>
 
       <ResumenTarjetas
         datos={{
@@ -203,6 +220,7 @@ export default async function PaginaFinanzas({
           semana: aResumen(resSemana.data),
           mes: aResumen(resMes.data),
         }}
+        error={errorIndicadores}
       />
 
       <GraficoFinanzas
@@ -211,15 +229,16 @@ export default async function PaginaFinanzas({
           semana: aSerie(serieSemanas.data),
           mes: aSerie(serieMeses.data),
         }}
+        error={errorGrafico}
       />
 
-      <div className="flex gap-2">
+      <ControlSegmentado>
         {VISTAS.map((v) => (
-          <EnlaceVista key={v} vista={v} actual={vista}>
+          <Link key={v} href={`/finanzas?vista=${v}`} role="tab" aria-selected={v === vista} className={claseItemSegmentado(v === vista)}>
             {ETIQUETA_VISTA[v]}
-          </EnlaceVista>
+          </Link>
         ))}
-      </div>
+      </ControlSegmentado>
 
       <AccionesFinanzas clientes={clientes ?? []} categorias={categorias ?? []} />
 
@@ -227,22 +246,8 @@ export default async function PaginaFinanzas({
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-marino">Movimientos</h2>
-        <MovimientosLista movimientos={movimientos} categorias={categorias ?? []} />
+        <MovimientosLista movimientos={movimientos} categorias={categorias ?? []} vista={vista} error={errorMovimientos} />
       </section>
     </div>
-  );
-}
-
-function EnlaceVista({ vista, actual, children }: { vista: Vista; actual: Vista; children: string }) {
-  const activa = vista === actual;
-  return (
-    <Link
-      href={`/finanzas?vista=${vista}`}
-      className={`flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium ${
-        activa ? "bg-marino text-white" : "bg-white text-texto-secundario"
-      }`}
-    >
-      {children}
-    </Link>
   );
 }
