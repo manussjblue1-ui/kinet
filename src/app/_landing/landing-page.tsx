@@ -12,6 +12,7 @@ import { ComoTrabajamos } from "./como-trabajamos";
 import { Proyectos } from "./proyectos";
 import { SolicitudPresupuesto } from "./solicitud-presupuesto";
 import { Pie } from "./pie";
+import { BotonWhatsAppFlotante } from "./boton-whatsapp-flotante";
 
 export function LandingPage({ contenido, contacto }: { contenido: ContenidoLanding; contacto: ContactoEmpresa }) {
   const [servicioSeleccionado, setServicioSeleccionado] = useState<ServicioId | null>(null);
@@ -34,6 +35,7 @@ export function LandingPage({ contenido, contacto }: { contenido: ContenidoLandi
         <SolicitudPresupuesto contacto={contacto} servicios={contenido.servicios} servicioPreseleccionado={servicioSeleccionado} />
       </main>
       <Pie contacto={contacto} />
+      <BotonWhatsAppFlotante contacto={contacto} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/types";
 import { heroContenidoSchema } from "@/lib/validaciones/landing-contenido";
 import { SubidaImagenLanding } from "./subida-imagen-landing";
+import { revalidarLanding } from "./revalidar-landing";
 
 type FilaLanding = Database["public"]["Tables"]["landing_contenido"]["Row"];
 
@@ -49,12 +50,14 @@ export function HeroForm({ fila, urlActual }: { fila: FilaLanding; urlActual: st
       return;
     }
     toast.success("Inicio actualizado");
+    await revalidarLanding();
     router.refresh();
   }
 
   async function guardarImagen(ruta: string) {
     const { error: errorDb } = await createClient().from("landing_contenido").update({ hero_imagen_path: ruta }).eq("id", fila.id);
     if (errorDb) throw new Error("Se subió la imagen pero no se pudo guardar la referencia");
+    await revalidarLanding();
     router.refresh();
   }
 

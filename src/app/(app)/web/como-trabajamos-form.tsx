@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/types";
 import { pasosContenidoSchema } from "@/lib/validaciones/landing-contenido";
 import { SubidaImagenLanding } from "./subida-imagen-landing";
+import { revalidarLanding } from "./revalidar-landing";
 
 type FilaLanding = Database["public"]["Tables"]["landing_contenido"]["Row"];
 
@@ -40,12 +41,14 @@ export function ComoTrabajamosForm({ fila, urlActual }: { fila: FilaLanding; url
       return;
     }
     toast.success("\"Cómo trabajamos\" actualizado");
+    await revalidarLanding();
     router.refresh();
   }
 
   async function guardarImagen(ruta: string) {
     const { error: errorDb } = await createClient().from("landing_contenido").update({ como_trabajamos_imagen_path: ruta }).eq("id", fila.id);
     if (errorDb) throw new Error("Se subió la imagen pero no se pudo guardar la referencia");
+    await revalidarLanding();
     router.refresh();
   }
 

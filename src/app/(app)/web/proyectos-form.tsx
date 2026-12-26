@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/types";
 import { proyectosContenidoSchema } from "@/lib/validaciones/landing-contenido";
 import { SubidaImagenLanding } from "./subida-imagen-landing";
+import { revalidarLanding } from "./revalidar-landing";
 
 type FilaLanding = Database["public"]["Tables"]["landing_contenido"]["Row"];
 
@@ -35,6 +36,7 @@ export function ProyectosForm({ fila, urlsActuales }: { fila: FilaLanding; urlsA
       return;
     }
     toast.success("Proyectos actualizado");
+    await revalidarLanding();
     router.refresh();
   }
 
@@ -43,6 +45,7 @@ export function ProyectosForm({ fila, urlsActuales }: { fila: FilaLanding; urlsA
     actuales[indice] = ruta;
     const { error: errorDb } = await createClient().from("landing_contenido").update({ proyectos_imagenes: actuales }).eq("id", fila.id);
     if (errorDb) throw new Error("Se subió la imagen pero no se pudo guardar la referencia");
+    await revalidarLanding();
     router.refresh();
   }
 
