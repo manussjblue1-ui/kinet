@@ -68,6 +68,7 @@ export function CotizacionForm({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [guardadoOk, setGuardadoOk] = useState(false);
 
   const [clientesLocales, setClientesLocales] = useState(clientes);
   const [clienteId, setClienteId] = useState(existente?.clienteId ?? "");
@@ -309,7 +310,11 @@ export function CotizacionForm({
         return;
       }
 
-      router.refresh();
+      // Sin router.refresh() a propósito: ya tenemos todo lo que se guardó en el
+      // estado local, y un refresh de Server Components reseteaba el scroll hasta
+      // arriba (el usuario quedaba lejos del botón de "Marcar como enviada").
+      setGuardadoOk(true);
+      setTimeout(() => setGuardadoOk(false), 2500);
       return;
     }
 
@@ -692,6 +697,8 @@ export function CotizacionForm({
           {error}
         </p>
       )}
+
+      {guardadoOk && <p className="text-sm font-medium text-green-600">Presupuesto guardado.</p>}
 
       <button
         type="submit"
