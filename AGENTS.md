@@ -185,6 +185,13 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-26** — Documentación de contexto para agentes (`AGENTS.md`/`CLAUDE.md`) +
+  rediseño premium mobile-first de Presupuestos y componentes globales (header, nav
+  inferior, calculadora flotante): tokens de color/espaciado centralizados, notificaciones
+  como ícono con 3 estados, resumen por estado como filtros rápidos, buscador por código
+  y cliente, estados vacío/error diferenciados. Base de un sistema de diseño reutilizable
+  (`src/components/ui/`) para extender a otros módulos. Sin cambios de esquema, RLS,
+  autenticación, PDF ni cálculos.
 - **2026-12-26** — Skeletons de carga (`loading.tsx` en cada ruta) + saludo dinámico
   ("Buen día/Buenas tardes/Buenas noches, {nombre}") arriba de Presupuestos, usando
   `perfiles.nombre` real y la hora de Paraguay.
