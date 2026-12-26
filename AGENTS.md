@@ -231,6 +231,16 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-26** — Fix de sincronización landing ↔ admin: las ediciones desde "Web" no se veían
+  en la landing pública hasta que expiraba el cache ISR de 1h (`revalidate = 3600` en
+  `src/app/page.tsx`). Verificado contra producción que los datos sí se guardaban bien (DB y
+  Storage correctos) — el problema era puramente de cache, no de persistencia. Ahora cada
+  guardado/subida de imagen en los formularios de `/web` llama a `revalidarLanding()`, que
+  pega a `POST /api/landing/revalidar` (admin-only) y dispara `revalidatePath("/")`, publicando
+  al instante sin perder el beneficio de ISR entre ediciones. De paso se agregó un botón
+  flotante de WhatsApp en la landing pública con mensaje predefinido ("Vengo desde la web,
+  necesito presupuesto de generador"), usando el mismo normalizador de teléfono que el
+  formulario de presupuesto.
 - **2026-12-26** — Landing pública corporativa (`/`, antes esa ruta redirigía al sistema
   interno) + sección "Web" en el dashboard (admin-only, bajo "Más") para administrarla sin
   tocar código: textos e imágenes de inicio, servicios, beneficios, "por qué confiar", "cómo
