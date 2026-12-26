@@ -1,12 +1,14 @@
 import { FormularioPresupuesto } from "./formulario-presupuesto";
 import type { ServicioId } from "@/lib/landing/contenido";
-import type { ContactoEmpresa } from "./tipos";
+import type { ContactoEmpresa, ContenidoLanding } from "./tipos";
 
 export function SolicitudPresupuesto({
   contacto,
+  servicios,
   servicioPreseleccionado,
 }: {
   contacto: ContactoEmpresa;
+  servicios: ContenidoLanding["servicios"];
   servicioPreseleccionado: ServicioId | null;
 }) {
   return (
@@ -30,6 +32,7 @@ export function SolicitudPresupuesto({
         <FormularioPresupuesto
           key={servicioPreseleccionado ?? "sin-preseleccion"}
           contacto={contacto}
+          servicios={servicios}
           servicioPreseleccionado={servicioPreseleccionado}
         />
       </div>

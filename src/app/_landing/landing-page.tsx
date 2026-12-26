@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ServicioId } from "@/lib/landing/contenido";
-import type { ContactoEmpresa } from "./tipos";
+import type { ContactoEmpresa, ContenidoLanding } from "./tipos";
 import { Encabezado } from "./encabezado";
 import { Hero } from "./hero";
 import { FranjaBeneficios } from "./franja-beneficios";
@@ -13,7 +13,7 @@ import { Proyectos } from "./proyectos";
 import { SolicitudPresupuesto } from "./solicitud-presupuesto";
 import { Pie } from "./pie";
 
-export function LandingPage({ contacto }: { contacto: ContactoEmpresa }) {
+export function LandingPage({ contenido, contacto }: { contenido: ContenidoLanding; contacto: ContactoEmpresa }) {
   const [servicioSeleccionado, setServicioSeleccionado] = useState<ServicioId | null>(null);
 
   function elegirServicio(id: ServicioId) {
@@ -25,13 +25,13 @@ export function LandingPage({ contacto }: { contacto: ContactoEmpresa }) {
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-white">
       <Encabezado />
       <main>
-        <Hero contacto={contacto} />
-        <FranjaBeneficios />
-        <Servicios onElegirServicio={elegirServicio} />
-        <PorQueConfiar />
-        <ComoTrabajamos />
-        <Proyectos />
-        <SolicitudPresupuesto contacto={contacto} servicioPreseleccionado={servicioSeleccionado} />
+        <Hero contenido={contenido} contacto={contacto} />
+        <FranjaBeneficios beneficios={contenido.beneficios} />
+        <Servicios servicios={contenido.servicios} onElegirServicio={elegirServicio} />
+        <PorQueConfiar atributos={contenido.atributosConfianza} />
+        <ComoTrabajamos pasos={contenido.pasosTrabajo} imagenUrl={contenido.comoTrabajamosImagenUrl} />
+        <Proyectos descripcion={contenido.proyectosDescripcion} imagenesUrls={contenido.proyectosImagenesUrls} />
+        <SolicitudPresupuesto contacto={contacto} servicios={contenido.servicios} servicioPreseleccionado={servicioSeleccionado} />
       </main>
       <Pie contacto={contacto} />
     </div>

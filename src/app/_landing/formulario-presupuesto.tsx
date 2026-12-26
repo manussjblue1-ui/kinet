@@ -2,22 +2,25 @@
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { TIPOS_SERVICIO_FORMULARIO, type ServicioId } from "@/lib/landing/contenido";
+import type { ServicioId } from "@/lib/landing/contenido";
 import { solicitudPresupuestoSchema, construirEnlaceWhatsApp, construirMensajeSolicitud } from "@/lib/validaciones/landing";
-import type { ContactoEmpresa } from "./tipos";
+import type { ContactoEmpresa, ContenidoLanding } from "./tipos";
 
 const CAMPO =
   "h-11 w-full rounded-lg border border-slate-200 px-3 text-base text-marino outline-none focus-visible:border-marino focus-visible:ring-2 focus-visible:ring-marino/20";
 
 export function FormularioPresupuesto({
   contacto,
+  servicios,
   servicioPreseleccionado,
 }: {
   contacto: ContactoEmpresa;
+  servicios: ContenidoLanding["servicios"];
   servicioPreseleccionado: ServicioId | null;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const tiposServicio = [...servicios.map((s) => ({ id: s.id, etiqueta: s.titulo })), { id: "otro", etiqueta: "Otro / no estoy seguro" }];
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -37,8 +40,7 @@ export function FormularioPresupuesto({
     }
 
     setEnviando(true);
-    const etiquetaServicio =
-      TIPOS_SERVICIO_FORMULARIO.find((t) => t.id === parseo.data.tipoServicio)?.etiqueta ?? parseo.data.tipoServicio;
+    const etiquetaServicio = tiposServicio.find((t) => t.id === parseo.data.tipoServicio)?.etiqueta ?? parseo.data.tipoServicio;
     const mensaje = construirMensajeSolicitud(parseo.data, etiquetaServicio);
     const enlace = construirEnlaceWhatsApp(contacto.telefono, mensaje);
 
@@ -70,7 +72,7 @@ export function FormularioPresupuesto({
           <option value="" disabled>
             Elegí una opción...
           </option>
-          {TIPOS_SERVICIO_FORMULARIO.map((tipo) => (
+          {tiposServicio.map((tipo) => (
             <option key={tipo.id} value={tipo.id}>
               {tipo.etiqueta}
             </option>

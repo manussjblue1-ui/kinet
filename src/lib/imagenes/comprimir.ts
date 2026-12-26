@@ -1,6 +1,10 @@
-const LADO_MAXIMO_PX = 1600;
-const CALIDAD_INICIAL = 0.82;
-const CALIDAD_MINIMA = 0.4;
+// De más grande a más chico (proporcional al lado máximo pedido): primero se intenta
+// mantener resolución y solo bajar calidad; si ni la calidad mínima entra en el límite
+// (fotos con mucho detalle: metal, cableado, texturas), se pasa al siguiente lado más
+// chico y se repite. Esto evita que una foto nítida pero "pesada de comprimir" quede
+// rechazada de entrada.
+const RATIOS_LADO = [1, 0.8, 0.64, 0.5, 0.4, 0.3, 0.22];
+const CALIDADES_CANDIDATAS = [0.82, 0.7, 0.58, 0.46, 0.34, 0.25];
 
 export interface ImagenComprimida {
   blob: Blob;
@@ -44,30 +48,48 @@ function canvasABlob(canvas: HTMLCanvasElement, tipo: string, calidad: number): 
   return new Promise((resolve) => canvas.toBlob(resolve, tipo, calidad));
 }
 
+/** Algunos navegadores sin soporte real de WebP devuelven igual un blob (PNG) en vez de null. */
+async function soportaWebpReal(): Promise<boolean> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2;
+  canvas.height = 2;
+  const blob = await canvasABlob(canvas, "image/webp", 0.8);
+  return blob !== null && blob.type === "image/webp";
+}
+
 /**
- * Redimensiona y recomprime una foto en el navegador antes de subirla (el bucket "servicios"
- * acepta hasta 500 KB). Reintenta bajando la calidad hasta entrar en el límite.
+ * Redimensiona y recomprime una foto en el navegador antes de subirla. Prueba lado x calidad
+ * de mayor a menor (el lado de partida es `ladoMaximoPx`, 1600 por defecto — bajalo para
+ * imágenes que se muestran chicas, ej. miniaturas) hasta entrar en `tamanoMaximoBytes`;
+ * se queda con el intento más liviano si ninguno entra, y ahí sí rechaza.
  */
-export async function comprimirImagen(archivo: File, tamanoMaximoBytes: number): Promise<ImagenComprimida> {
-  const bitmap = await cargarImagen(archivo);
-  const canvas = dibujarEnCanvas(bitmap, LADO_MAXIMO_PX);
+export async function comprimirImagen(
+  archivo: File,
+  tamanoMaximoBytes: number,
+  ladoMaximoPx = 1600,
+): Promise<ImagenComprimida> {
+  const imagen = await cargarImagen(archivo);
+  const usarWebp = await soportaWebpReal();
+  const tipo = usarWebp ? "image/webp" : "image/jpeg";
+  const extension: ImagenComprimida["extension"] = usarWebp ? "webp" : "jpeg";
 
-  const tipoSoportaWebp = (await canvasABlob(canvas, "image/webp", 0.92)) !== null;
-  const tipo = tipoSoportaWebp ? "image/webp" : "image/jpeg";
-  const extension: ImagenComprimida["extension"] = tipoSoportaWebp ? "webp" : "jpeg";
+  let masLiviano: Blob | null = null;
 
-  let calidad = CALIDAD_INICIAL;
-  let blob = await canvasABlob(canvas, tipo, calidad);
+  for (const ratio of RATIOS_LADO) {
+    const canvas = dibujarEnCanvas(imagen, Math.round(ladoMaximoPx * ratio));
 
-  while (blob && blob.size > tamanoMaximoBytes && calidad > CALIDAD_MINIMA) {
-    calidad -= 0.12;
-    blob = await canvasABlob(canvas, tipo, calidad);
+    for (const calidad of CALIDADES_CANDIDATAS) {
+      const blob = await canvasABlob(canvas, tipo, calidad);
+      if (!blob) continue;
+      if (!masLiviano || blob.size < masLiviano.size) masLiviano = blob;
+      if (blob.size <= tamanoMaximoBytes) {
+        return { blob, extension };
+      }
+    }
   }
 
-  if (!blob) throw new Error("No se pudo comprimir la imagen");
-  if (blob.size > tamanoMaximoBytes) {
-    throw new Error("La foto sigue siendo muy pesada incluso comprimida; probá con otra imagen");
-  }
-
-  return { blob, extension };
+  if (!masLiviano) throw new Error("No se pudo comprimir la imagen");
+  throw new Error(
+    `La foto sigue pesando ${Math.round(masLiviano.size / 1024)} KB incluso muy reducida; probá sacarla con menos resolución o recortarla`,
+  );
 }

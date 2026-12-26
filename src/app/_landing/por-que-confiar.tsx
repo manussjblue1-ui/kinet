@@ -1,8 +1,9 @@
-import { ATRIBUTOS_CONFIANZA } from "@/lib/landing/contenido";
+import type { AtributoLanding } from "@/lib/supabase/types";
+import { ICONOS_ATRIBUTO_CONFIANZA } from "@/lib/landing/contenido";
 import { Icono } from "./icono";
 import { FranjasDiagonales } from "@/components/franjas-diagonales";
 
-export function PorQueConfiar() {
+export function PorQueConfiar({ atributos }: { atributos: AtributoLanding[] }) {
   return (
     <section id="nosotros" className="relative overflow-hidden bg-marino py-16 md:py-20" aria-labelledby="titulo-confianza">
       <FranjasDiagonales className="absolute inset-y-0 right-0 h-full w-40 opacity-20" />
@@ -12,10 +13,10 @@ export function PorQueConfiar() {
         </h2>
 
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {ATRIBUTOS_CONFIANZA.map((atributo) => (
+          {atributos.map((atributo, indice) => (
             <div key={atributo.titulo} className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amarillo/15 text-amarillo">
-                <Icono d={atributo.icono} className="h-5 w-5" />
+                <Icono d={ICONOS_ATRIBUTO_CONFIANZA[indice] ?? ICONOS_ATRIBUTO_CONFIANZA[0]} className="h-5 w-5" />
               </span>
               <p className="pt-2 font-medium text-white">{atributo.titulo}</p>
             </div>

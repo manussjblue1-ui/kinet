@@ -15,6 +15,10 @@ type TipoEgreso = "material" | "operativo";
 type UnidadInventario = "unidades" | "galones" | "litros" | "kilogramos" | "metros" | "cajas";
 type TipoMovimientoInventario = "entrada_inicial" | "reposicion" | "consumo" | "ajuste" | "reversion" | "regularizacion_costo";
 export type CalculoItem = { descripcion: string; montoGs: number; costoGs?: number; gananciaPct?: number };
+export type ServicioLanding = { id: string; titulo: string; descripcion: string; imagen_path?: string | null };
+export type BeneficioLanding = { titulo: string };
+export type AtributoLanding = { titulo: string };
+export type PasoLanding = { titulo: string; descripcion: string };
 
 export type Database = {
   public: {
@@ -407,6 +411,28 @@ export type Database = {
         };
         Insert: Partial<Database["public"]["Tables"]["asignaciones_egreso_inventario"]["Row"]> & { egreso_id: string; movimiento_id: string; monto_asignado_gs: number };
         Update: Partial<Database["public"]["Tables"]["asignaciones_egreso_inventario"]["Row"]>;
+        Relationships: [];
+      };
+      landing_contenido: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          hero_etiqueta: string;
+          hero_titulo_linea1: string;
+          hero_titulo_linea2: string;
+          hero_descripcion: string;
+          hero_imagen_path: string | null;
+          servicios: ServicioLanding[];
+          beneficios: BeneficioLanding[];
+          atributos_confianza: AtributoLanding[];
+          como_trabajamos_imagen_path: string | null;
+          pasos_trabajo: PasoLanding[];
+          proyectos_descripcion: string;
+          proyectos_imagenes: string[];
+          actualizado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["landing_contenido"]["Row"]> & { organizacion_id: string };
+        Update: Partial<Database["public"]["Tables"]["landing_contenido"]["Row"]>;
         Relationships: [];
       };
     };
