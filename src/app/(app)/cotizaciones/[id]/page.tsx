@@ -36,6 +36,17 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
     .order("orden");
 
   const { data: cliente } = await supabase.from("clientes").select("nombre").eq("id", cotizacion.cliente_id).single();
+  const { data: consumosInventario } = await supabase
+    .from("v_movimientos_inventario")
+    .select("material_id, cantidad, fecha_efectiva, costo_total_gs, costo_desconocido")
+    .eq("cotizacion_id", id)
+    .eq("tipo", "consumo")
+    .order("fecha_efectiva", { ascending: false });
+  const idsMateriales = [...new Set((consumosInventario ?? []).map((movimiento) => movimiento.material_id))];
+  const { data: materialesInventario } = idsMateriales.length
+    ? await supabase.from("v_inventario_materiales").select("id, nombre, unidad_medida").in("id", idsMateriales)
+    : { data: [] as { id: string; nombre: string; unidad_medida: string }[] };
+  const nombresMateriales = new Map((materialesInventario ?? []).map((material) => [material.id, material]));
 
   if (cotizacion.estado === "borrador") {
     const [{ data: clientes }, { data: ubicaciones }, { data: catalogo }, { data: config }] = await Promise.all([
@@ -106,6 +117,8 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
           }}
         />
 
+        <UsoInventario consumos={consumosInventario ?? []} nombresMateriales={nombresMateriales} esAdmin={perfil?.rol === "admin"} />
+
         <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
           <p className="text-sm font-medium text-marino">Estado</p>
           <EstadoControls id={id} estado={cotizacion.estado} />
@@ -159,6 +172,8 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
         </section>
       )}
 
+      <UsoInventario consumos={consumosInventario ?? []} nombresMateriales={nombresMateriales} esAdmin={perfil?.rol === "admin"} />
+
       <section className="space-y-1 rounded-xl bg-marino p-4 text-white">
         <div className="flex items-center justify-between text-sm text-white/90">
           <span>Subtotal</span>
@@ -187,6 +202,17 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
       </section>
     </div>
   );
+}
+
+function UsoInventario({
+  consumos, nombresMateriales, esAdmin,
+}: {
+  consumos: { material_id: string; cantidad: number; fecha_efectiva: string; costo_total_gs: number | null; costo_desconocido: boolean }[];
+  nombresMateriales: Map<string, { id: string; nombre: string; unidad_medida: string }>;
+  esAdmin: boolean;
+}) {
+  if (!consumos.length) return null;
+  return <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm"><p className="text-sm font-medium text-marino">Materiales utilizados (interno)</p><ul className="divide-y divide-slate-100">{consumos.map((consumo, indice) => { const material = nombresMateriales.get(consumo.material_id); return <li key={`${consumo.material_id}-${consumo.fecha_efectiva}-${indice}`} className="flex items-center justify-between gap-3 py-2 text-sm"><div><p className="text-marino">{material?.nombre ?? "Material archivado"}</p><p className="text-xs text-texto-secundario">{consumo.cantidad} {material?.unidad_medida ?? "unidades"} · {consumo.fecha_efectiva}</p></div>{esAdmin && <span className="shrink-0 text-xs font-medium text-marino">{consumo.costo_total_gs === null ? consumo.costo_desconocido ? "Costo desconocido" : "—" : formatearGs(consumo.costo_total_gs)}</span>}</li>; })}</ul></section>;
 }
 
 function Encabezado({ codigo, estado }: { codigo: string; estado: keyof typeof ETIQUETA_ESTADO }) {

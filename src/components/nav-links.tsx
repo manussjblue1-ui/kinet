@@ -29,7 +29,7 @@ export const ITEMS_NAV = [
   },
   {
     href: "/catalogo",
-    etiqueta: "Stock",
+    etiqueta: "Inventario",
     icono: <path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7" />,
   },
   {

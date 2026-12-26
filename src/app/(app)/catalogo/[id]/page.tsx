@@ -17,14 +17,16 @@ export default async function PaginaEditarCatalogoItem({ params }: { params: Pro
     .single();
 
   if (!item) notFound();
+  const { data: material } = await supabase.from("v_inventario_materiales").select("id").eq("catalogo_item_id", id).maybeSingle();
 
   return (
     <div className="mx-auto max-w-2xl p-4 md:p-6">
       <BotonVolver href="/catalogo" />
-      <h1 className="mb-4 text-xl font-bold text-marino">Editar ítem del stock</h1>
+      <h1 className="mb-4 text-xl font-bold text-marino">Editar ítem comercial</h1>
       <CatalogoForm
         idParaEditar={id}
         textoBoton="Guardar cambios"
+        bloquearStock={!!material}
         valores={{
           tipo: item.tipo,
           nombre: item.nombre,

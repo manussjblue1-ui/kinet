@@ -44,10 +44,12 @@ export function CatalogoForm({
   idParaEditar,
   valores,
   textoBoton,
+  bloquearStock = false,
 }: {
   idParaEditar?: string;
   valores?: Partial<ValoresIniciales>;
   textoBoton: string;
+  bloquearStock?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function CatalogoForm({
       observaciones_default: parseo.data.observacionesDefault,
       plazo_default: parseo.data.plazoDefault || null,
       activo: parseo.data.activo,
-      cantidad_stock: parseo.data.cantidadStock,
+      ...(bloquearStock ? {} : { cantidad_stock: parseo.data.cantidadStock }),
     };
 
     const { error: errorDb } = idParaEditar
@@ -159,17 +161,23 @@ export function CatalogoForm({
         </Campo>
       </div>
 
-      <Campo etiqueta="Cantidad en stock">
-        <input
-          name="cantidadStock"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="0"
-          defaultValue={valores?.cantidadStock ?? 0}
-          className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
-        />
-      </Campo>
+      {bloquearStock ? (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          Las existencias de este ítem se administran desde Inventario y no pueden editarse aquí.
+        </p>
+      ) : (
+        <Campo etiqueta="Cantidad en stock (legado)">
+          <input
+            name="cantidadStock"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="0"
+            defaultValue={valores?.cantidadStock ?? 0}
+            className="h-11 w-full rounded-lg border border-slate-200 px-3 text-base"
+          />
+        </Campo>
+      )}
 
       <Campo etiqueta="Observaciones por defecto (una por línea)">
         <textarea

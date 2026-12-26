@@ -40,6 +40,17 @@ textarea {
   font-size: 16px;
 }
 
+/* Campos compactos y táctiles de Inventario; 44px evita objetivos pequeños en móvil. */
+.campo-inventario {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0 0.75rem;
+  color: var(--color-marino);
+}
+
 /* Foco visible consistente para teclado/lector de pantalla en toda la app. */
 :focus-visible {
   outline: 2px solid var(--color-marino);
