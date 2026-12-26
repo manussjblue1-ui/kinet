@@ -39,7 +39,7 @@ export default function PaginaLogin() {
       return;
     }
 
-    router.push("/");
+    router.push("/cotizaciones");
     router.refresh();
   }
 

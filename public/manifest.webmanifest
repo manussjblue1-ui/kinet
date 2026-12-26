@@ -2,11 +2,11 @@
   "name": "KINET EAS",
   "short_name": "KINET",
   "description": "Gestión de clientes, stock y presupuestos de KINET EAS.",
-  "start_url": "/",
+  "start_url": "/cotizaciones",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f3f6fb",
-  "theme_color": "#162b5a",
+  "background_color": "#f4f6fa",
+  "theme_color": "#142850",
   "lang": "es-PY",
   "icons": [
     {

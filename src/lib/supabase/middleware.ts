@@ -31,8 +31,10 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isLoginRoute = request.nextUrl.pathname.startsWith("/login");
+  // La raíz es la landing pública (sin sesión); todo lo demás sigue protegido.
+  const isRutaPublica = request.nextUrl.pathname === "/" || isLoginRoute;
 
-  if (!user && !isLoginRoute) {
+  if (!user && !isRutaPublica) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
@@ -40,7 +42,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isLoginRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/cotizaciones";
     return NextResponse.redirect(url);
   }
 
