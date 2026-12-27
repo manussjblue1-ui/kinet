@@ -97,6 +97,8 @@ self.addEventListener("push", (evento) => {
       body: datos.cuerpo || "",
       icon: "/icons/icon-512.png",
       badge: "/icons/icon-512.png",
+      vibrate: [200, 100, 200],
+      silent: false,
       data: { url: datos.url || "/mantenimientos" },
     }),
   );
