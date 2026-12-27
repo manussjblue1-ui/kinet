@@ -1,5 +1,6 @@
 import { Icono } from "./icono";
 import { ImagenOMarcador } from "./imagen-o-marcador";
+import { RippleReveal } from "./ripple-reveal";
 import { ICONO_HERO } from "@/lib/landing/contenido";
 import type { ContactoEmpresa, ContenidoLanding } from "./tipos";
 import { construirEnlaceWhatsApp } from "@/lib/validaciones/landing";
@@ -9,7 +10,7 @@ export function Hero({ contenido, contacto }: { contenido: ContenidoLanding; con
 
   return (
     <section id="inicio" className="relative overflow-hidden bg-marino" aria-label="Presentación">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:gap-6 md:px-6 md:py-24">
+      <RippleReveal className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:gap-6 md:px-6 md:py-24">
         <div className="relative z-10 max-w-xl">
           <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-amarillo">{contenido.heroEtiqueta}</p>
           <h1 className="text-4xl font-extrabold leading-[1.1] text-white sm:text-5xl">
@@ -45,13 +46,7 @@ export function Hero({ contenido, contacto }: { contenido: ContenidoLanding; con
             className="aspect-[4/3] w-full"
           />
         </div>
-      </div>
-
-      {/* Corte diagonal amarillo entre el texto y la imagen, visible desde pantallas medianas. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-[38%] hidden w-10 -skew-x-12 bg-amarillo md:block"
-      />
+      </RippleReveal>
     </section>
   );
 }
