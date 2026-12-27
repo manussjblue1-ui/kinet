@@ -231,6 +231,23 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-27** — Auditoría de performance + 2 fixes: (1) `obtenerPerfilActual()` (en
+  `src/lib/auth.ts`) ahora está envuelta en `cache()` de React — el layout `(app)` y el
+  `page.tsx` de cada ruta la llamaban por separado, duplicando una verificación remota de
+  sesión (`getUser()`) + consulta a `perfiles` en cada navegación, sumadas a la propia del
+  middleware. (2) La lista de clientes para la calculadora flotante ya no se trae en el
+  layout compartido en cada navegación — se carga del lado del cliente, una sola vez, recién
+  al abrir el panel. Pendiente (requiere decisión explícita, no implementado): cambiar el
+  middleware de `getUser()` a `getSession()` para el *gating* de rutas eliminaría la
+  verificación remota más cara de cada navegación; RLS en Postgres seguiría validando el
+  token igual, pero es un cambio de postura de seguridad a aprobar aparte.
+- **2026-12-27** — Fix de notificaciones push con ícono en blanco en la barra de estado de
+  Android: el campo `badge` apuntaba al ícono a color (`icon-512.png`), pero Android arma ese
+  ícono como una silueta monocroma usando solo el canal alfa — como el PNG no tenía
+  transparencia real, se veía como un cuadrado blanco liso. Se generó `icon-badge.png` (mismo
+  logo recortado a su silueta, fondo transparente) específicamente para ese campo. De paso se
+  agregó vibración explícita a las notificaciones (el sonido no es configurable vía la Web
+  Notifications API, lo decide el canal de notificación de Android, no el código).
 - **2026-12-27** — Fix de PWA instalada abriendo la landing pública en vez del admin: el
   service worker cacheaba `/manifest.webmanifest` con cache-first bajo una versión de caché
   que nunca se incrementaba, así que dispositivos que ya habían visitado el sitio podían
