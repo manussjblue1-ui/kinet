@@ -95,8 +95,8 @@ self.addEventListener("push", (evento) => {
   evento.waitUntil(
     self.registration.showNotification(datos.titulo || "KINET EAS", {
       body: datos.cuerpo || "",
-      icon: "/icons/icon.svg",
-      badge: "/icons/icon.svg",
+      icon: "/icons/icon-512.png",
+      badge: "/icons/icon-512.png",
       data: { url: datos.url || "/mantenimientos" },
     }),
   );
