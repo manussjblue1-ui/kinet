@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatearGs } from "@/lib/calculo/formato";
@@ -31,15 +31,9 @@ interface CalculoGuardado {
 
 type Vista = "nuevo" | "guardados";
 
-export function PanelCalculadora({
-  clientes,
-  abierto,
-  onCerrar,
-}: {
-  clientes: ClienteOpcionCalculadora[];
-  abierto: boolean;
-  onCerrar: () => void;
-}) {
+export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
+  const [clientes, setClientes] = useState<ClienteOpcionCalculadora[]>([]);
+  const clientesCargados = useRef(false);
   const [vista, setVista] = useState<Vista>("nuevo");
   const [items, setItems] = useState<CalculoItem[]>([]);
   const [modo, setModo] = useState<"manual" | "material">("manual");
@@ -61,6 +55,19 @@ export function PanelCalculadora({
   const [codigosPorCotizacion, setCodigosPorCotizacion] = useState<Map<string, string>>(new Map());
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+
+  // La calculadora vive en el layout compartido (montada en toda la app), pero la lista de
+  // clientes solo hace falta si el usuario realmente la abre — antes se traía en el server
+  // component del layout y pesaba en cada navegación, la use o no.
+  useEffect(() => {
+    if (!abierto || clientesCargados.current) return;
+    clientesCargados.current = true;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500);
+      setClientes(data ?? []);
+    })();
+  }, [abierto]);
 
   const subtotal = items.reduce((acc, i) => acc + i.montoGs, 0);
   const ivaGs = incluirIva ? Math.round(subtotal * 0.1) : 0;

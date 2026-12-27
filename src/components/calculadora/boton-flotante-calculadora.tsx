@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { PanelCalculadora, type ClienteOpcionCalculadora } from "./panel-calculadora";
+import { PanelCalculadora } from "./panel-calculadora";
 
-export function BotonFlotanteCalculadora({ clientes }: { clientes: ClienteOpcionCalculadora[] }) {
+export function BotonFlotanteCalculadora() {
   const [abierto, setAbierto] = useState(false);
 
   return (
@@ -21,7 +21,7 @@ export function BotonFlotanteCalculadora({ clientes }: { clientes: ClienteOpcion
           <path d="M8 11h.01 M12 11h.01 M16 11h.01 M8 15h.01 M12 15h.01 M16 15h.01 M8 18h.01 M12 18h.01" />
         </svg>
       </button>
-      <PanelCalculadora clientes={clientes} abierto={abierto} onCerrar={() => setAbierto(false)} />
+      <PanelCalculadora abierto={abierto} onCerrar={() => setAbierto(false)} />
     </>
   );
 }
