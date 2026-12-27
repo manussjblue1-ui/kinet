@@ -1,5 +1,5 @@
-const CACHE_SHELL = "kinet-shell-v1";
-const CACHE_CATALOGO = "kinet-catalogo-v1";
+const CACHE_SHELL = "kinet-shell-v2";
+const CACHE_CATALOGO = "kinet-catalogo-v2";
 const CACHES_VIGENTES = [CACHE_SHELL, CACHE_CATALOGO];
 
 self.addEventListener("install", () => {
@@ -66,8 +66,14 @@ self.addEventListener("fetch", (evento) => {
   }
 
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith("/_next/static") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
+    if (url.pathname.startsWith("/_next/static") || url.pathname.startsWith("/icons/")) {
       cacheFirst(evento, CACHE_SHELL);
+    } else if (url.pathname === "/manifest.webmanifest") {
+      // Nunca cache-first: a diferencia de /_next/static (con hash) o /icons/ (casi
+      // estáticos), este archivo puede cambiar (start_url, nombre, íconos) y Chrome lo
+      // usa para armar el acceso directo instalado — si queda una copia vieja cacheada,
+      // el acceso directo abre la ruta antigua indefinidamente.
+      networkFirst(evento, CACHE_SHELL);
     }
     return;
   }
