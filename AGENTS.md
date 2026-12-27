@@ -231,6 +231,16 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-27** — Animaciones en la landing pública. `RevealAlEntrar`
+  (`src/app/_landing/reveal-al-entrar.tsx`, IntersectionObserver) agrega fade + desplazamiento
+  suave la primera vez que cada sección entra en pantalla (Beneficios, Servicios, Por qué
+  confiar, Cómo trabajamos, Proyectos, Solicitud de presupuesto). `RippleReveal`
+  (`src/app/_landing/ripple-reveal.tsx`) es un efecto exclusivo del Hero: un filtro SVG
+  (`feTurbulence` + `feDisplacementMap`) animado por JS que arranca con una distorsión tipo
+  onda de agua y se asienta en nitidez en ~1.3s — construido a mano (sin la extensión paga de
+  fullPage.js que pidió reproducir el usuario, que además solo funciona con scroll de página
+  completa, no en una sola sección). Ambos efectos respetan `prefers-reduced-motion`. De paso
+  se sacó la franja diagonal amarilla que atravesaba la imagen del Hero.
 - **2026-12-27** — Auditoría de performance + 2 fixes: (1) `obtenerPerfilActual()` (en
   `src/lib/auth.ts`) ahora está envuelta en `cache()` de React — el layout `(app)` y el
   `page.tsx` de cada ruta la llamaban por separado, duplicando una verificación remota de
