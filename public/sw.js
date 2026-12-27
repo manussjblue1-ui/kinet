@@ -96,7 +96,7 @@ self.addEventListener("push", (evento) => {
     self.registration.showNotification(datos.titulo || "KINET EAS", {
       body: datos.cuerpo || "",
       icon: "/icons/icon-512.png",
-      badge: "/icons/icon-512.png",
+      badge: "/icons/icon-badge.png",
       vibrate: [200, 100, 200],
       silent: false,
       data: { url: datos.url || "/mantenimientos" },
