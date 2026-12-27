@@ -231,6 +231,15 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-27** — Fix de PWA instalada abriendo la landing pública en vez del admin: el
+  service worker cacheaba `/manifest.webmanifest` con cache-first bajo una versión de caché
+  que nunca se incrementaba, así que dispositivos que ya habían visitado el sitio podían
+  instalar el acceso directo con el `start_url` viejo (`/`, de antes de que existiera la
+  landing). Ahora ese archivo usa network-first (puede cambiar, a diferencia de
+  `/_next/static` con hash) y se bumpeó `kinet-shell-v1`/`kinet-catalogo-v1` a `v2` para
+  limpiar el caché en instalaciones ya afectadas. Dispositivos con el ícono ya instalado
+  necesitan desinstalarlo, borrar datos del sitio en el navegador y reinstalar para que tome
+  efecto — no se corrige solo.
 - **2026-12-26** — Fix de sincronización landing ↔ admin: las ediciones desde "Web" no se veían
   en la landing pública hasta que expiraba el cache ISR de 1h (`revalidate = 3600` en
   `src/app/page.tsx`). Verificado contra producción que los datos sí se guardaban bien (DB y
