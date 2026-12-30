@@ -22,12 +22,23 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
   const { data: cotizacion } = await supabase
     .from("cotizaciones")
     .select(
-      "id, codigo, fecha, estado, cliente_id, ubicacion_id, atencion, texto_intro, descuento_pct, descuento_motivo, validez_dias, condicion_pago, entrega, observaciones, subtotal_gs, descuento_gs, iva_gs, total_gs",
+      "id, codigo, fecha, estado, cliente_id, ubicacion_id, atencion, texto_intro, descuento_pct, descuento_motivo, validez_dias, condicion_pago, entrega, observaciones, subtotal_gs, descuento_gs, iva_gs, total_gs, creado_por, creado_en, actualizado_por, actualizado_en",
     )
     .eq("id", id)
     .single();
 
   if (!cotizacion) notFound();
+
+  const idsPerfilCotizacion = [cotizacion.creado_por, cotizacion.actualizado_por].filter((v): v is string => !!v);
+  const { data: perfilesCotizacion } =
+    idsPerfilCotizacion.length > 0 ? await supabase.from("perfiles").select("id, nombre").in("id", idsPerfilCotizacion) : { data: [] };
+  const nombrePerfilCotizacion = new Map((perfilesCotizacion ?? []).map((p) => [p.id, p.nombre]));
+
+  const atribucion = cotizacion.actualizado_por && nombrePerfilCotizacion.has(cotizacion.actualizado_por)
+    ? `Modificado por ${nombrePerfilCotizacion.get(cotizacion.actualizado_por)} · ${new Date(cotizacion.actualizado_en).toLocaleString("es-PY", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+    : cotizacion.creado_por && nombrePerfilCotizacion.has(cotizacion.creado_por)
+      ? `Creado por ${nombrePerfilCotizacion.get(cotizacion.creado_por)} · ${new Date(cotizacion.creado_en).toLocaleString("es-PY", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+      : null;
 
   const { data: itemsDb } = await supabase
     .from("cotizacion_items")
@@ -69,7 +80,7 @@ export default async function PaginaDetalleCotizacion({ params }: { params: Prom
 
     return (
       <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6">
-        <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} />
+        <Encabezado codigo={cotizacion.codigo} estado={cotizacion.estado} atribucion={atribucion} />
         <CotizacionForm
           clientes={clientes ?? []}
           ubicaciones={(ubicaciones ?? []).map((u) => ({ id: u.id, clienteId: u.cliente_id, nombre: u.nombre, direccion: u.direccion }))}
@@ -215,7 +226,15 @@ function UsoInventario({
   return <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm"><p className="text-sm font-medium text-marino">Materiales utilizados (interno)</p><ul className="divide-y divide-slate-100">{consumos.map((consumo, indice) => { const material = nombresMateriales.get(consumo.material_id); return <li key={`${consumo.material_id}-${consumo.fecha_efectiva}-${indice}`} className="flex items-center justify-between gap-3 py-2 text-sm"><div><p className="text-marino">{material?.nombre ?? "Material archivado"}</p><p className="text-xs text-texto-secundario">{consumo.cantidad} {material?.unidad_medida ?? "unidades"} · {consumo.fecha_efectiva}</p></div>{esAdmin && <span className="shrink-0 text-xs font-medium text-marino">{consumo.costo_total_gs === null ? consumo.costo_desconocido ? "Costo desconocido" : "—" : formatearGs(consumo.costo_total_gs)}</span>}</li>; })}</ul></section>;
 }
 
-function Encabezado({ codigo, estado }: { codigo: string; estado: keyof typeof ETIQUETA_ESTADO }) {
+function Encabezado({
+  codigo,
+  estado,
+  atribucion,
+}: {
+  codigo: string;
+  estado: keyof typeof ETIQUETA_ESTADO;
+  atribucion?: string | null;
+}) {
   return (
     <div className="mb-4">
       <BotonVolver href="/cotizaciones" />
@@ -225,6 +244,7 @@ function Encabezado({ codigo, estado }: { codigo: string; estado: keyof typeof E
           {ETIQUETA_ESTADO[estado]}
         </span>
       </div>
+      {atribucion && <p className="mt-1 text-[11px] text-texto-secundario">{atribucion}</p>}
     </div>
   );
 }

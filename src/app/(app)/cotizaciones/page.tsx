@@ -88,7 +88,9 @@ export default async function PaginaCotizaciones({
 
   let consulta = supabase
     .from("cotizaciones")
-    .select("id, codigo, fecha, estado, total_gs, cliente_id", { count: "exact" })
+    .select("id, codigo, fecha, estado, total_gs, cliente_id, creado_por, creado_en, actualizado_por, actualizado_en", {
+      count: "exact",
+    })
     .order("fecha", { ascending: false })
     .order("numero", { ascending: false })
     .range(desde, hasta);
@@ -109,6 +111,27 @@ export default async function PaginaCotizaciones({
       ? await supabase.from("clientes").select("id, nombre").in("id", idsCliente)
       : { data: [] };
   const nombreCliente = new Map((clientes ?? []).map((c) => [c.id, c.nombre]));
+
+  // "Creado por" / "Modificado por" en cada presupuesto — se prioriza el dato de
+  // modificación si existe (más reciente/relevante), si no se muestra quién lo creó.
+  const idsPerfil = [
+    ...new Set(
+      (cotizaciones ?? []).flatMap((c) => [c.creado_por, c.actualizado_por]).filter((id): id is string => !!id),
+    ),
+  ];
+  const { data: perfilesCotizaciones } =
+    idsPerfil.length > 0 ? await supabase.from("perfiles").select("id, nombre").in("id", idsPerfil) : { data: [] };
+  const nombrePerfil = new Map((perfilesCotizaciones ?? []).map((p) => [p.id, p.nombre]));
+
+  function atribucion(cot: { creado_por: string | null; creado_en: string; actualizado_por: string | null; actualizado_en: string }) {
+    if (cot.actualizado_por && nombrePerfil.has(cot.actualizado_por)) {
+      return `Modificado por ${nombrePerfil.get(cot.actualizado_por)} · ${new Date(cot.actualizado_en).toLocaleString("es-PY", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`;
+    }
+    if (cot.creado_por && nombrePerfil.has(cot.creado_por)) {
+      return `Creado por ${nombrePerfil.get(cot.creado_por)} · ${new Date(cot.creado_en).toLocaleString("es-PY", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`;
+    }
+    return null;
+  }
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
@@ -242,6 +265,7 @@ export default async function PaginaCotizaciones({
                     </svg>
                     {new Date(cot.fecha).toLocaleDateString("es-PY")}
                   </p>
+                  {atribucion(cot) && <p className="mt-0.5 text-[11px] text-texto-secundario">{atribucion(cot)}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="flex flex-col items-end gap-1">

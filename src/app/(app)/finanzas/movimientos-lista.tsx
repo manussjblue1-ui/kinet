@@ -25,6 +25,12 @@ export interface MovimientoFila {
   categoriaId?: string | null;
   descripcion?: string | null;
   proveedor?: string | null;
+  cuentaId?: string | null;
+}
+
+export interface CuentaOpcionMovimiento {
+  id: string;
+  nombre: string;
 }
 
 type Vista = "ambos" | "ingresos" | "egresos";
@@ -67,11 +73,13 @@ const MENSAJE_SIN_DATOS: Record<Vista, string> = {
 export function MovimientosLista({
   movimientos,
   categorias,
+  cuentas = [],
   vista = "ambos",
   error = false,
 }: {
   movimientos: MovimientoFila[];
   categorias: CategoriaEgresoOpcion[];
+  cuentas?: CuentaOpcionMovimiento[];
   vista?: Vista;
   error?: boolean;
 }) {
@@ -136,7 +144,14 @@ export function MovimientosLista({
             {m.clase === "cobro" ? (
               <FormCobro
                 cobroId={m.id}
-                valores={{ montoGs: m.montoGs, fecha: m.fecha, medio: m.medio ?? "", nroFactura: m.nroFactura ?? "" }}
+                valores={{
+                  montoGs: m.montoGs,
+                  fecha: m.fecha,
+                  medio: m.medio ?? "",
+                  nroFactura: m.nroFactura ?? "",
+                  cuentaId: m.cuentaId ?? undefined,
+                }}
+                cuentas={cuentas}
                 onListo={() => {
                   setEditando(null);
                   router.refresh();
@@ -154,7 +169,9 @@ export function MovimientosLista({
                   fecha: m.fecha,
                   proveedor: m.proveedor ?? "",
                   nroFactura: m.nroFactura ?? "",
+                  cuentaId: m.cuentaId ?? undefined,
                 }}
+                cuentas={cuentas}
                 onListo={() => {
                   setEditando(null);
                   router.refresh();
