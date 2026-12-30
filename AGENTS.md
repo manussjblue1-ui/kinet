@@ -231,6 +231,13 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-30** — Fix de los mapas (Clientes y Mantenimientos) apareciendo rotos/recortados al
+  entrar a esa pestaña, y el botón Expandir/Achicar sin efecto confiable. Causa: Leaflet mide su
+  contenedor una sola vez al montar, y con el import dinámico el alto real a veces no está
+  asentado todavía; el parche anterior (`setTimeout` fijo de 220ms) no siempre alcanzaba. Se
+  reemplazó por un `ResizeObserver` sobre el contenedor real del mapa en ambos componentes
+  (`mapa-clientes.tsx`, `mapa-mantenimientos.tsx`), que reacciona a cualquier cambio de tamaño
+  real en vez de adivinar un tiempo de espera.
 - **2026-12-27** — Ronda de feedback tras dos días de uso real: editar/eliminar donde faltaba
   (servicios desde la ficha del cliente, Calendario y Mantenimientos > Historial, vía
   `src/components/boton-eliminar-servicio.tsx` compartido; eliminar equipo directo desde
