@@ -231,6 +231,20 @@ supabase/
 
 > Más reciente arriba. Un párrafo corto por tanda de trabajo, no por commit individual.
 
+- **2026-12-27** — Ronda de feedback tras dos días de uso real: editar/eliminar donde faltaba
+  (servicios desde la ficha del cliente, Calendario y Mantenimientos > Historial, vía
+  `src/components/boton-eliminar-servicio.tsx` compartido; eliminar equipo directo desde
+  Mantenimientos > Próximos; editar un cálculo guardado de la calculadora, no solo eliminarlo).
+  Fix de bug real: la sección de equipos de una ubicación desaparecía al editarla. Fotos de
+  servicio: selección múltiple desde galería además de la cámara. Capacidades kVA de equipos
+  ahora configurables por el admin en Configuración (migración `0012_capacidades_kva.sql`,
+  antes fijas en `selector-kva.tsx`). Nuevo mapa en Clientes (independiente del de
+  Mantenimientos): muestra todas las ubicaciones con coordenadas — tengan o no equipo con
+  fecha — con filtros por estado de mantenimiento y por capacidad; ajusta el zoom para
+  encuadrar todos los marcadores (el primer intento solo centraba en el primero). Finanzas:
+  tarjetas de movimiento más altas con editar/eliminar como íconos siempre visibles en vez de
+  menú "...". Fix de layout: el botón flotante de la calculadora tapaba el último ítem de
+  listas cortas en toda la app (`pb-24` insuficiente para su alto real, ahora `pb-40`).
 - **2026-12-27** — Animaciones en la landing pública. `RevealAlEntrar`
   (`src/app/_landing/reveal-al-entrar.tsx`, IntersectionObserver) agrega fade + desplazamiento
   suave la primera vez que cada sección entra en pantalla (Beneficios, Servicios, Por qué
