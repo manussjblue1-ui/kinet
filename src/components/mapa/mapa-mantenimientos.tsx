@@ -32,12 +32,21 @@ function construirIcono(color: ColorMantenimiento) {
   });
 }
 
-function InvalidarAlCambiarAlto({ alto }: { alto: number }) {
+/** Ver el comentario equivalente en mapa-clientes.tsx: un ResizeObserver es más
+ * robusto que una espera fija para que Leaflet recalcule su tamaño real,
+ * tanto al montar (import dinámico) como al tocar Expandir/Achicar. */
+function InvalidarAlRedimensionar() {
   const map = useMap();
   useEffect(() => {
-    const id = setTimeout(() => map.invalidateSize(), 220);
-    return () => clearTimeout(id);
-  }, [alto, map]);
+    const contenedor = map.getContainer();
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(contenedor);
+    const cuadro = requestAnimationFrame(() => map.invalidateSize());
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(cuadro);
+    };
+  }, [map]);
   return null;
 }
 
@@ -51,7 +60,7 @@ export default function MapaMantenimientos({ marcadores, alto = 420 }: { marcado
         zoom={marcadores.length > 0 ? 11 : 7}
         style={{ height: alto, width: "100%", transition: "height 200ms ease" }}
       >
-        <InvalidarAlCambiarAlto alto={alto} />
+        <InvalidarAlRedimensionar />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
