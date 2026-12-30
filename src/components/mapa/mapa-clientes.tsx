@@ -48,12 +48,26 @@ function construirIcono(estado: EstadoUbicacionCliente) {
   });
 }
 
-function InvalidarAlCambiarAlto({ alto }: { alto: number }) {
+/** Leaflet mide su contenedor una sola vez al montar; si en ese instante el alto
+ * real todavía no se asentó (típico al venir de un import dinámico) o cambia
+ * después (botón Expandir/Achicar), el mapa queda con el tamaño viejo — se ve
+ * recortado o con tiles grises hasta que algo fuerza un recálculo. Un
+ * ResizeObserver reacciona a cualquier cambio real de tamaño del contenedor,
+ * a diferencia de una espera fija adivinada (lo que había antes, 220ms, que
+ * a veces no alcanzaba).
+ */
+function InvalidarAlRedimensionar() {
   const map = useMap();
   useEffect(() => {
-    const id = setTimeout(() => map.invalidateSize(), 220);
-    return () => clearTimeout(id);
-  }, [alto, map]);
+    const contenedor = map.getContainer();
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(contenedor);
+    const cuadro = requestAnimationFrame(() => map.invalidateSize());
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(cuadro);
+    };
+  }, [map]);
   return null;
 }
 
@@ -80,7 +94,7 @@ export default function MapaClientes({ marcadores, alto = 420 }: { marcadores: M
         zoom={marcadores.length > 0 ? 11 : 7}
         style={{ height: alto, width: "100%", transition: "height 200ms ease" }}
       >
-        <InvalidarAlCambiarAlto alto={alto} />
+        <InvalidarAlRedimensionar />
         <AjustarVistaATodos marcadores={marcadores} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
