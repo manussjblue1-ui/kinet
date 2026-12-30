@@ -96,21 +96,27 @@ export function EquiposSection({
                     {equipo.proximo_mantenimiento && <BadgeMantenimiento fecha={equipo.proximo_mantenimiento} />}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setEditando(equipo)}
-                    className="rounded-md px-2 py-1 font-medium text-marino hover:bg-white"
+                    aria-label="Editar equipo"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-marino hover:bg-white"
                   >
-                    Editar
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                      <path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
                   </button>
                   {esAdmin && (
                     <button
                       type="button"
                       onClick={() => quitar(equipo.id, [equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "este equipo")}
-                      className="rounded-md px-2 py-1 font-medium text-red-600 hover:bg-red-50"
+                      aria-label="Eliminar equipo"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50"
                     >
-                      Quitar
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                        <path d="M4 7h16 M10 11v6 M14 11v6 M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13 M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+                      </svg>
                     </button>
                   )}
                 </div>

@@ -55,6 +55,7 @@ export type Database = {
           entrega_defecto: string;
           texto_intro_defecto: string;
           descuento_primer_servicio_pct: number;
+          capacidades_kva: number[];
           actualizado_en: string;
         };
         Insert: Partial<Database["public"]["Tables"]["configuracion"]["Row"]>;

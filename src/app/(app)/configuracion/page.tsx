@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerPerfilActual } from "@/lib/auth";
 import { OrganizacionForm } from "./organizacion-form";
 import { ConfiguracionForm } from "./configuracion-form";
+import { CapacidadesForm } from "./capacidades-form";
 import { LogoForm } from "./logo-form";
 
 export default async function PaginaConfiguracion() {
@@ -19,7 +20,7 @@ export default async function PaginaConfiguracion() {
     supabase
       .from("configuracion")
       .select(
-        "prefijo_cotizacion, siguiente_numero, iva_defecto, precios_incluyen_iva, redondeo_gs, validez_dias_defecto, condicion_pago_defecto, entrega_defecto, texto_intro_defecto, descuento_primer_servicio_pct",
+        "prefijo_cotizacion, siguiente_numero, iva_defecto, precios_incluyen_iva, redondeo_gs, validez_dias_defecto, condicion_pago_defecto, entrega_defecto, texto_intro_defecto, descuento_primer_servicio_pct, capacidades_kva",
       )
       .eq("organizacion_id", perfil.organizacionId)
       .single(),
@@ -68,6 +69,8 @@ export default async function PaginaConfiguracion() {
           descuentoPrimerServicioPct: configuracion.descuento_primer_servicio_pct,
         }}
       />
+
+      <CapacidadesForm organizacionId={organizacion.id} valores={configuracion.capacidades_kva} />
     </div>
   );
 }

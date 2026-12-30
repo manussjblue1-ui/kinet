@@ -55,6 +55,7 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
   const [codigosPorCotizacion, setCodigosPorCotizacion] = useState<Map<string, string>>(new Map());
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
 
   // La calculadora vive en el layout compartido (montada en toda la app), pero la lista de
   // clientes solo hace falta si el usuario realmente la abre — antes se traía en el server
@@ -119,6 +120,7 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
     setCotizaciones(null);
     setCotizacionId("");
     setError(null);
+    setEditandoId(null);
   }
 
   async function manejarCambioCliente(nuevoClienteId: string) {
@@ -153,21 +155,73 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
 
     setGuardando(true);
     const supabase = createClient();
-    const { error: errorDb } = await supabase.from("calculos").insert({
+    const datos = {
       cotizacion_id: parseo.data.cotizacionId ?? null,
       nombre: parseo.data.nombre || null,
       items: parseo.data.items,
       total_gs: totalFinal,
-    });
+    };
+    const { error: errorDb } = editandoId
+      ? await supabase.from("calculos").update(datos).eq("id", editandoId)
+      : await supabase.from("calculos").insert(datos);
     setGuardando(false);
 
     if (errorDb) {
-      setError("No se pudo guardar el cálculo");
+      setError(editandoId ? "No se pudo actualizar el cálculo" : "No se pudo guardar el cálculo");
       return;
     }
 
+    const eraEdicion = editandoId !== null;
     limpiarTodo();
     await abrirGuardados();
+    if (eraEdicion) toast.success("Cálculo actualizado");
+  }
+
+  /** Reabre un cálculo guardado en la pestaña "Nuevo" para modificarlo. Si estaba
+   * vinculado a un presupuesto, hay que reconstruir el cliente a partir de la
+   * cotización (los cálculos no guardan el cliente, solo el cotizacion_id). */
+  async function cargarParaEditar(g: CalculoGuardado) {
+    setEditandoId(g.id);
+    setItems(g.items);
+    setNombre(g.nombre ?? "");
+    setModo("manual");
+    setIncluirIva(false);
+    setError(null);
+    setVista("nuevo");
+
+    if (!g.cotizacion_id) {
+      setClienteId("");
+      setCotizaciones(null);
+      setCotizacionId("");
+      return;
+    }
+
+    setCargandoCotizaciones(true);
+    const supabase = createClient();
+    const { data: cotizacionOrigen } = await supabase
+      .from("cotizaciones")
+      .select("cliente_id")
+      .eq("id", g.cotizacion_id)
+      .single();
+
+    if (!cotizacionOrigen) {
+      setCargandoCotizaciones(false);
+      setClienteId("");
+      setCotizaciones(null);
+      setCotizacionId("");
+      return;
+    }
+
+    setClienteId(cotizacionOrigen.cliente_id);
+    const { data: cotizacionesDelCliente } = await supabase
+      .from("cotizaciones")
+      .select("id, codigo, estado, total_gs")
+      .eq("cliente_id", cotizacionOrigen.cliente_id)
+      .order("fecha", { ascending: false })
+      .limit(20);
+    setCotizaciones(cotizacionesDelCliente ?? []);
+    setCotizacionId(g.cotizacion_id);
+    setCargandoCotizaciones(false);
   }
 
   async function abrirGuardados() {
@@ -242,6 +296,14 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
       <div className="flex-1 overflow-y-auto p-4">
         {vista === "nuevo" ? (
           <div className="mx-auto max-w-md space-y-4">
+            {editandoId && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-amarillo/15 px-4 py-2.5 text-sm text-marino">
+                <span>Editando un cálculo guardado</span>
+                <button type="button" onClick={limpiarTodo} className="font-semibold underline">
+                  Cancelar
+                </button>
+              </div>
+            )}
             <div className="rounded-xl bg-marino p-4 text-white">
               {incluirIva ? (
                 <>
@@ -451,7 +513,7 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
                 disabled={guardando || items.length === 0}
                 className="h-11 flex-1 rounded-lg bg-marino text-sm font-semibold text-white disabled:opacity-60"
               >
-                {guardando ? "Guardando..." : "Guardar cálculo"}
+                {guardando ? "Guardando..." : editandoId ? "Guardar cambios" : "Guardar cálculo"}
               </button>
               {items.length > 0 && (
                 <button type="button" onClick={limpiarTodo} className="h-11 rounded-lg px-4 text-sm font-medium text-texto-secundario">
@@ -502,14 +564,29 @@ export function PanelCalculadora({ abierto, onCerrar }: { abierto: boolean; onCe
                           </li>
                         ))}
                       </ul>
-                      <button
-                        type="button"
-                        onClick={() => eliminarGuardado(g.id)}
-                        disabled={eliminandoId === g.id}
-                        className="mt-2 text-xs font-medium text-red-600 hover:underline disabled:opacity-60"
-                      >
-                        Eliminar
-                      </button>
+                      <div className="mt-2 flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => cargarParaEditar(g)}
+                          aria-label="Editar cálculo"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-marino hover:bg-slate-100"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                            <path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => eliminarGuardado(g.id)}
+                          disabled={eliminandoId === g.id}
+                          aria-label="Eliminar cálculo"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-60"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                            <path d="M4 7h16 M10 11v6 M14 11v6 M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13 M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

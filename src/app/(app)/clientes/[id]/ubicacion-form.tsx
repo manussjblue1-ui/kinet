@@ -24,12 +24,16 @@ export function UbicacionForm({
   clienteId,
   ubicacionId,
   valores,
+  sinTarjeta = false,
   onListo,
   onCancelar,
 }: {
   clienteId: string;
   ubicacionId?: string;
   valores?: UbicacionValores;
+  /** true cuando ya se renderiza dentro de una tarjeta propia (ver ubicaciones-section.tsx
+   * al editar, donde la tarjeta también tiene que mostrar EquiposSection debajo). */
+  sinTarjeta?: boolean;
   onListo?: () => void;
   onCancelar?: () => void;
 }) {
@@ -83,7 +87,7 @@ export function UbicacionForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={manejarEnvio} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+    <form ref={formRef} onSubmit={manejarEnvio} className={sinTarjeta ? "space-y-3" : "space-y-3 rounded-xl bg-white p-4 shadow-sm"}>
       <p className="text-sm font-medium text-marino">{ubicacionId ? "Editar ubicación" : "Agregar ubicación"}</p>
 
       <SelectorUbicacionMapa lat={lat} lng={lng} onCambiar={(nuevoLat, nuevoLng) => {

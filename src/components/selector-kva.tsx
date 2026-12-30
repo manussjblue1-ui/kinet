@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
-const OPCIONES_KVA = [7.5, 10, 13, 15, 20, 22, 30, 33, 40, 50, 60];
+export const OPCIONES_KVA_POR_DEFECTO = [7.5, 10, 13, 15, 20, 22, 30, 33, 40, 50, 60];
 
 export function SelectorKva({
   valorInicial,
@@ -13,7 +14,25 @@ export function SelectorKva({
   name?: string;
   compacto?: boolean;
 }) {
-  const esEstandar = valorInicial != null && OPCIONES_KVA.includes(valorInicial);
+  const [opciones, setOpciones] = useState<number[]>(OPCIONES_KVA_POR_DEFECTO);
+
+  // Las capacidades son configurables por organización (ver Configuración); se
+  // leen acá directamente (en vez de recibirlas por props) para no tener que
+  // pasarlas a través de 3-4 niveles de componentes hasta llegar a este selector.
+  useEffect(() => {
+    let vigente = true;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.from("configuracion").select("capacidades_kva").single();
+      const lista = data?.capacidades_kva;
+      if (vigente && Array.isArray(lista) && lista.length > 0) setOpciones(lista);
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  const esEstandar = valorInicial != null && opciones.includes(valorInicial);
   const [modo, setModo] = useState<"lista" | "manual">(valorInicial != null && !esEstandar ? "manual" : "lista");
   const [valorLista, setValorLista] = useState(esEstandar ? String(valorInicial) : "");
   const [valorManual, setValorManual] = useState(!esEstandar && valorInicial != null ? String(valorInicial) : "");
@@ -39,7 +58,7 @@ export function SelectorKva({
         className={clasesInput}
       >
         <option value="">kVA (opcional)...</option>
-        {OPCIONES_KVA.map((v) => (
+        {opciones.map((v) => (
           <option key={v} value={v}>
             {v} kVA
           </option>

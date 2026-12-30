@@ -10,6 +10,7 @@ import {
 } from "@/lib/calculo/mantenimiento";
 import { FilaMantenimiento } from "./fila-mantenimiento";
 import { NuevoMantenimientoForm } from "./nuevo-mantenimiento-form";
+import { BotonEliminarServicio } from "@/components/boton-eliminar-servicio";
 import { MapaMantenimientosCliente } from "./mapa-cliente";
 import type { MarcadorMantenimiento } from "@/components/mapa/mapa-mantenimientos";
 
@@ -168,7 +169,12 @@ async function VistaProximos(supabase: Supabase, hoy: string) {
                       </div>
                     </div>
                     <div className="mt-2">
-                      <FilaMantenimiento equipoId={equipo.id} proximoMantenimiento={equipo.proximo_mantenimiento!} hoy={hoy} />
+                      <FilaMantenimiento
+                        equipoId={equipo.id}
+                        nombreEquipo={[equipo.marca, equipo.modelo].filter(Boolean).join(" ") || "Equipo"}
+                        proximoMantenimiento={equipo.proximo_mantenimiento!}
+                        hoy={hoy}
+                      />
                     </div>
                   </li>
                 );
@@ -242,10 +248,10 @@ async function VistaHistorial(supabase: Supabase, desde?: string, hasta?: string
       ) : (
         <ul className="space-y-2">
           {servicios.map((s) => (
-            <li key={s.id}>
+            <li key={s.id} className="flex items-center gap-1 overflow-hidden rounded-xl bg-white shadow-sm">
               <Link
                 href={`/clientes/${s.cliente_id}/servicios`}
-                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-marino">{mapaCliente.get(s.cliente_id) ?? "Cliente"}</p>
@@ -255,6 +261,7 @@ async function VistaHistorial(supabase: Supabase, desde?: string, hasta?: string
                   </p>
                 </div>
               </Link>
+              <BotonEliminarServicio servicioId={s.id} />
             </li>
           ))}
         </ul>

@@ -29,43 +29,57 @@ export function FotosServicio({
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function manejarArchivo(evento: ChangeEvent<HTMLInputElement>) {
-    const archivo = evento.target.files?.[0];
+  async function subirUnArchivo(archivo: File) {
+    const { blob, extension } = await comprimirImagen(archivo, TAMANO_MAXIMO_BYTES);
+    const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
+    const ruta = `${organizacionId}/${servicioId}/${nombreArchivo}`;
+
+    const supabase = createClient();
+    const { error: errorSubida } = await supabase.storage
+      .from("servicios")
+      .upload(ruta, blob, { contentType: `image/${extension}` });
+    if (errorSubida) throw errorSubida;
+
+    const { data: fila, error: errorDb } = await supabase
+      .from("archivos")
+      .insert({ servicio_id: servicioId, path: ruta, bytes: blob.size })
+      .select("id")
+      .single();
+    if (errorDb || !fila) throw errorDb ?? new Error("No se pudo guardar la foto");
+
+    const { data: firmada } = await supabase.storage.from("servicios").createSignedUrl(ruta, 3600);
+    setFotos((prev) => [...prev, { id: fila.id, path: ruta, url: firmada?.signedUrl ?? "" }]);
+  }
+
+  /** Cubre tanto "Cámara" (un archivo) como "Galería" (uno o varios) — se suben
+   * de a una para no saturar la red ni pisar el estado entre compresiones. */
+  async function manejarArchivos(evento: ChangeEvent<HTMLInputElement>) {
+    const elegidos = Array.from(evento.target.files ?? []);
     evento.target.value = "";
-    if (!archivo) return;
+    if (elegidos.length === 0) return;
     setError(null);
 
-    if (!archivo.type.startsWith("image/")) {
-      setError("Elegí una imagen");
+    const noImagenes = elegidos.some((a) => !a.type.startsWith("image/"));
+    if (noImagenes) {
+      setError("Elegí solo imágenes");
       return;
     }
 
-    setSubiendo(true);
-    try {
-      const { blob, extension } = await comprimirImagen(archivo, TAMANO_MAXIMO_BYTES);
-      const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
-      const ruta = `${organizacionId}/${servicioId}/${nombreArchivo}`;
-
-      const supabase = createClient();
-      const { error: errorSubida } = await supabase.storage
-        .from("servicios")
-        .upload(ruta, blob, { contentType: `image/${extension}` });
-      if (errorSubida) throw errorSubida;
-
-      const { data: fila, error: errorDb } = await supabase
-        .from("archivos")
-        .insert({ servicio_id: servicioId, path: ruta, bytes: blob.size })
-        .select("id")
-        .single();
-      if (errorDb || !fila) throw errorDb ?? new Error("No se pudo guardar la foto");
-
-      const { data: firmada } = await supabase.storage.from("servicios").createSignedUrl(ruta, 3600);
-      setFotos((prev) => [...prev, { id: fila.id, path: ruta, url: firmada?.signedUrl ?? "" }]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo subir la foto");
-    } finally {
-      setSubiendo(false);
+    const espacioDisponible = MAXIMO_FOTOS - fotos.length;
+    const archivos = elegidos.slice(0, espacioDisponible);
+    if (elegidos.length > archivos.length) {
+      setError(`Solo se subieron ${archivos.length} de ${elegidos.length} fotos (máximo ${MAXIMO_FOTOS} por servicio)`);
     }
+
+    setSubiendo(true);
+    for (const archivo of archivos) {
+      try {
+        await subirUnArchivo(archivo);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "No se pudo subir una de las fotos");
+      }
+    }
+    setSubiendo(false);
   }
 
   async function quitarFoto(foto: FotoServicio) {
@@ -102,18 +116,40 @@ export function FotosServicio({
         ))}
 
         {fotos.length < MAXIMO_FOTOS && (
-          <label className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dashed border-marino/40 text-xs font-medium text-marino">
-            {subiendo ? "..." : "+ Foto"}
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={manejarArchivo}
-              disabled={subiendo}
-            />
-          </label>
+          <>
+            <label className="flex h-16 w-16 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-marino/40 text-[11px] font-medium text-marino">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              {subiendo ? "..." : "Cámara"}
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={manejarArchivos}
+                disabled={subiendo}
+              />
+            </label>
+            <label className="flex h-16 w-16 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-marino/40 text-[11px] font-medium text-marino">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M3 16l5-5 4 4 3-3 6 6" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+              </svg>
+              {subiendo ? "..." : "Galería"}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={manejarArchivos}
+                disabled={subiendo}
+              />
+            </label>
+          </>
         )}
       </div>
 

@@ -31,7 +31,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto pb-24 md:pb-6">{children}</main>
+        {/* pb-40 deja espacio de sobra para que la calculadora flotante (fixed,
+            bottom 5.75rem + 56px de alto ≈ 148px desde abajo) nunca tape el
+            último ítem de una lista corta — antes con pb-24 se solapaba. */}
+        <main className="flex-1 overflow-y-auto pb-40">{children}</main>
       </div>
 
       <NavBarraInferior esAdmin={esAdmin} />

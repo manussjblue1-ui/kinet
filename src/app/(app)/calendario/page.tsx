@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { hoyParaguay, inicioSemana, sumarDias, sumarMeses, rangoGrillaMes, diasEntre } from "@/lib/calculo/fechas";
 import { ETIQUETA_TIPO, ETIQUETA_ESTADO, ESTILO_ESTADO } from "@/app/(app)/clientes/[id]/servicios-section";
+import { BotonEliminarServicio } from "@/components/boton-eliminar-servicio";
 import type { Database } from "@/lib/supabase/types";
 
 type Vista = "mensual" | "semanal" | "diario";
@@ -246,10 +247,10 @@ function VistaDiaria({
   return (
     <ul className="mt-3 space-y-2">
       {trabajos.map((t) => (
-        <li key={t.id}>
+        <li key={t.id} className="flex items-center gap-1 overflow-hidden rounded-xl bg-white shadow-sm">
           <Link
             href={`/clientes/${t.cliente_id}/servicios`}
-            className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+            className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
           >
             <div className="min-w-0">
               <p className="truncate font-medium text-marino">
@@ -261,6 +262,7 @@ function VistaDiaria({
               {ETIQUETA_ESTADO[t.estado]}
             </span>
           </Link>
+          <BotonEliminarServicio servicioId={t.id} />
         </li>
       ))}
     </ul>
