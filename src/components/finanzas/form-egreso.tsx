@@ -18,6 +18,12 @@ export interface EgresoValores {
   fecha: string;
   proveedor: string;
   nroFactura: string;
+  cuentaId?: string;
+}
+
+export interface CuentaOpcionEgreso {
+  id: string;
+  nombre: string;
 }
 
 export function FormEgreso({
@@ -25,12 +31,14 @@ export function FormEgreso({
   egresoId,
   valores,
   categorias,
+  cuentas = [],
   onListo,
 }: {
   servicioId?: string;
   egresoId?: string;
   valores?: EgresoValores;
   categorias: CategoriaEgresoOpcion[];
+  cuentas?: CuentaOpcionEgreso[];
   onListo: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -54,6 +62,7 @@ export function FormEgreso({
       fecha: formData.get("fecha"),
       proveedor: formData.get("proveedor") ?? "",
       nroFactura: formData.get("nroFactura") ?? "",
+      cuentaId: (formData.get("cuentaId") as string) || undefined,
     });
     if (!parseo.success) {
       setError(parseo.error.issues[0]?.message ?? "Datos inválidos");
@@ -70,6 +79,7 @@ export function FormEgreso({
       fecha: parseo.data.fecha,
       proveedor: parseo.data.proveedor || null,
       nro_factura: parseo.data.nroFactura || null,
+      cuenta_id: parseo.data.cuentaId ?? null,
     };
     // Al crear, igual que con cobros: el operador carga pero no lee (RLS), así que no pedimos
     // .select(). Editar/borrar ya es solo para admin.
@@ -159,6 +169,17 @@ export function FormEgreso({
           className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
         />
       </div>
+
+      {cuentas.length > 0 && (
+        <select name="cuentaId" defaultValue={valores?.cuentaId ?? ""} className="h-10 w-full rounded-lg border border-slate-200 px-2 text-sm">
+          <option value="">¿De qué cuenta sale? (opcional)</option>
+          {cuentas.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      )}
 
       {error && (
         <p role="alert" className="text-xs text-red-600">

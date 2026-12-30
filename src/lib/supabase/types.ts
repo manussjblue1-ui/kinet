@@ -12,6 +12,7 @@ type TipoCatalogoItem = "servicio" | "mano_obra" | "repuesto";
 type TipoServicio = "instalacion" | "mantenimiento" | "reparacion" | "diagnostico" | "otro";
 type EstadoServicio = "pendiente" | "en_curso" | "completado" | "cancelado";
 type TipoEgreso = "material" | "operativo";
+type DisenoCuenta = "azul" | "continental";
 type UnidadInventario = "unidades" | "galones" | "litros" | "kilogramos" | "metros" | "cajas";
 type TipoMovimientoInventario = "entrada_inicial" | "reposicion" | "consumo" | "ajuste" | "reversion" | "regularizacion_costo";
 export type CalculoItem = { descripcion: string; montoGs: number; costoGs?: number; gananciaPct?: number };
@@ -247,6 +248,7 @@ export type Database = {
           monto_gs: number;
           medio: string | null;
           nro_factura: string | null;
+          cuenta_id: string | null;
           creado_por: string | null;
           creado_en: string;
         };
@@ -267,11 +269,26 @@ export type Database = {
           proveedor: string | null;
           medio: string | null;
           nro_factura: string | null;
+          cuenta_id: string | null;
           creado_por: string | null;
           creado_en: string;
         };
         Insert: Partial<Database["public"]["Tables"]["egresos"]["Row"]> & { tipo: TipoEgreso; monto_gs: number };
         Update: Partial<Database["public"]["Tables"]["egresos"]["Row"]>;
+        Relationships: [];
+      };
+      cuentas: {
+        Row: {
+          id: string;
+          organizacion_id: string;
+          nombre: string;
+          diseno: DisenoCuenta;
+          saldo_inicial_gs: number;
+          orden: number;
+          creado_en: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["cuentas"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["cuentas"]["Row"]>;
         Relationships: [];
       };
       suscripciones_push: {

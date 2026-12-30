@@ -11,6 +11,11 @@ export interface ClienteOpcionFinanzas {
   nombre: string;
 }
 
+export interface CuentaOpcionFinanzas {
+  id: string;
+  nombre: string;
+}
+
 interface ServicioOpcion {
   id: string;
   tipo: string;
@@ -31,9 +36,11 @@ const ETIQUETA_TIPO: Record<string, string> = {
 export function AccionesFinanzas({
   clientes,
   categorias,
+  cuentas = [],
 }: {
   clientes: ClienteOpcionFinanzas[];
   categorias: CategoriaEgresoOpcion[];
+  cuentas?: CuentaOpcionFinanzas[];
 }) {
   const router = useRouter();
   const [accion, setAccion] = useState<"ingreso" | "egreso" | null>(null);
@@ -69,6 +76,7 @@ export function AccionesFinanzas({
     return (
       <FormEgreso
         categorias={categorias}
+        cuentas={cuentas}
         onListo={() => {
           setAccion(null);
           router.refresh();
@@ -77,15 +85,19 @@ export function AccionesFinanzas({
     );
   }
 
-  return <NuevoIngresoForm clientes={clientes} onCancelar={() => setAccion(null)} onListo={() => setAccion(null)} />;
+  return (
+    <NuevoIngresoForm clientes={clientes} cuentas={cuentas} onCancelar={() => setAccion(null)} onListo={() => setAccion(null)} />
+  );
 }
 
 function NuevoIngresoForm({
   clientes,
+  cuentas,
   onListo,
   onCancelar,
 }: {
   clientes: ClienteOpcionFinanzas[];
+  cuentas: CuentaOpcionFinanzas[];
   onListo: () => void;
   onCancelar: () => void;
 }) {
@@ -206,6 +218,7 @@ function NuevoIngresoForm({
       {servicioId && (
         <FormCobro
           servicioId={servicioId}
+          cuentas={cuentas}
           onListo={() => {
             onListo();
             router.refresh();

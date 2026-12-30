@@ -9,17 +9,25 @@ export interface CobroValores {
   fecha: string;
   medio: string;
   nroFactura: string;
+  cuentaId?: string;
+}
+
+export interface CuentaOpcion {
+  id: string;
+  nombre: string;
 }
 
 export function FormCobro({
   servicioId,
   cobroId,
   valores,
+  cuentas = [],
   onListo,
 }: {
   servicioId?: string;
   cobroId?: string;
   valores?: CobroValores;
+  cuentas?: CuentaOpcion[];
   onListo: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,6 +45,7 @@ export function FormCobro({
       fecha: formData.get("fecha"),
       medio: formData.get("medio") ?? "",
       nroFactura: formData.get("nroFactura") ?? "",
+      cuentaId: (formData.get("cuentaId") as string) || undefined,
     });
     if (!parseo.success) {
       setError(parseo.error.issues[0]?.message ?? "Datos inválidos");
@@ -50,6 +59,7 @@ export function FormCobro({
       fecha: parseo.data.fecha,
       medio: parseo.data.medio || null,
       nro_factura: parseo.data.nroFactura || null,
+      cuenta_id: parseo.data.cuentaId ?? null,
     };
     // Al crear, insert "a ciegas": el operador puede cargar cobros pero no tiene permiso de
     // leerlos (RLS), así que nunca pedimos .select() acá. Editar/borrar ya es solo para admin.
@@ -106,6 +116,17 @@ export function FormCobro({
           className="h-10 rounded-lg border border-slate-200 px-2 text-sm"
         />
       </div>
+
+      {cuentas.length > 0 && (
+        <select name="cuentaId" defaultValue={valores?.cuentaId ?? ""} className="h-10 w-full rounded-lg border border-slate-200 px-2 text-sm">
+          <option value="">¿A qué cuenta va? (opcional)</option>
+          {cuentas.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      )}
 
       {error && (
         <p role="alert" className="text-xs text-red-600">

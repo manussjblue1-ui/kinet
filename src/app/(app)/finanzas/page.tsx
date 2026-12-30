@@ -11,6 +11,7 @@ import { GraficoFinanzas, type PuntoFinanzas } from "./grafico-finanzas";
 import { MovimientosLista, type MovimientoFila } from "./movimientos-lista";
 import { AccionesFinanzas } from "./acciones-finanzas";
 import { PresupuestosPendientes, type PresupuestoPendiente } from "./presupuestos-pendientes";
+import { TesoreriaCuentas, type CuentaConSaldo } from "./tesoreria-cuentas";
 
 const RESUMEN_VACIO: ResumenPeriodo = { cobrado: 0, inversion: 0, gastos: 0, ganancia: 0, cantServicios: 0 };
 const LIMITE_MOVIMIENTOS = 80;
@@ -65,26 +66,61 @@ export default async function PaginaFinanzas({
   const errorIndicadores = Boolean(resHoy.error || resSemana.error || resMes.error);
   const errorGrafico = Boolean(serieDias.error || serieSemanas.error || serieMeses.error);
 
-  const [{ data: cobros, error: errorCobros }, { data: egresos, error: errorEgresos }, { data: categorias }, { data: clientes }] =
-    await Promise.all([
-      vista !== "egresos"
-        ? supabase
-            .from("cobros")
-            .select("id, servicio_id, monto_gs, fecha, medio, nro_factura")
-            .order("fecha", { ascending: false })
-            .limit(LIMITE_MOVIMIENTOS)
-        : Promise.resolve({ data: [], error: null }),
-      vista !== "ingresos"
-        ? supabase
-            .from("egresos")
-            .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura")
-            .order("fecha", { ascending: false })
-            .limit(LIMITE_MOVIMIENTOS)
-        : Promise.resolve({ data: [], error: null }),
-      supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
-      supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
-    ]);
+  const [
+    { data: cobros, error: errorCobros },
+    { data: egresos, error: errorEgresos },
+    { data: categorias },
+    { data: clientes },
+    { data: cuentasFilas },
+  ] = await Promise.all([
+    vista !== "egresos"
+      ? supabase
+          .from("cobros")
+          .select("id, servicio_id, monto_gs, fecha, medio, nro_factura, cuenta_id")
+          .order("fecha", { ascending: false })
+          .limit(LIMITE_MOVIMIENTOS)
+      : Promise.resolve({ data: [], error: null }),
+    vista !== "ingresos"
+      ? supabase
+          .from("egresos")
+          .select("id, servicio_id, tipo, categoria_id, descripcion, monto_gs, fecha, proveedor, nro_factura, cuenta_id")
+          .order("fecha", { ascending: false })
+          .limit(LIMITE_MOVIMIENTOS)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
+    supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
+    supabase.from("cuentas").select("id, nombre, diseno, saldo_inicial_gs").order("orden"),
+  ]);
   const errorMovimientos = Boolean(errorCobros || errorEgresos);
+  const cuentas = (cuentasFilas ?? []).map((c) => ({ id: c.id, nombre: c.nombre }));
+
+  // Saldo real = saldo inicial + todos los cobros asignados - todos los egresos asignados a
+  // esa cuenta — no solo los que entran en el LIMITE_MOVIMIENTOS de arriba, por eso es una
+  // consulta aparte (solo trae las 2 columnas que hacen falta para sumar).
+  const idsCuenta = (cuentasFilas ?? []).map((c) => c.id);
+  const [{ data: cobrosParaSaldo }, { data: egresosParaSaldo }] =
+    idsCuenta.length > 0
+      ? await Promise.all([
+          supabase.from("cobros").select("cuenta_id, monto_gs").not("cuenta_id", "is", null),
+          supabase.from("egresos").select("cuenta_id, monto_gs").not("cuenta_id", "is", null),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const saldoPorCuenta = new Map<string, number>();
+  for (const c of cobrosParaSaldo ?? []) {
+    saldoPorCuenta.set(c.cuenta_id!, (saldoPorCuenta.get(c.cuenta_id!) ?? 0) + c.monto_gs);
+  }
+  for (const e of egresosParaSaldo ?? []) {
+    saldoPorCuenta.set(e.cuenta_id!, (saldoPorCuenta.get(e.cuenta_id!) ?? 0) - e.monto_gs);
+  }
+
+  const cuentasConSaldo: CuentaConSaldo[] = (cuentasFilas ?? []).map((c) => ({
+    id: c.id,
+    nombre: c.nombre,
+    diseno: c.diseno,
+    saldoInicialGs: c.saldo_inicial_gs,
+    saldoGs: c.saldo_inicial_gs + (saldoPorCuenta.get(c.id) ?? 0),
+  }));
 
   const idsServicio = [
     ...new Set([...(cobros ?? []).map((c) => c.servicio_id), ...(egresos ?? []).map((e) => e.servicio_id)].filter(
@@ -119,6 +155,7 @@ export default async function PaginaFinanzas({
     detalle: [c.medio, c.nro_factura ? `Fact. ${c.nro_factura}` : null].filter(Boolean).join(" · "),
     medio: c.medio,
     nroFactura: c.nro_factura,
+    cuentaId: c.cuenta_id,
   }));
 
   const movimientosEgreso: MovimientoFila[] = (egresos ?? []).map((e) => ({
@@ -145,6 +182,7 @@ export default async function PaginaFinanzas({
     descripcion: e.descripcion,
     proveedor: e.proveedor,
     nroFactura: e.nro_factura,
+    cuentaId: e.cuenta_id,
   }));
 
   const movimientos = [...movimientosCobro, ...movimientosEgreso].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
@@ -240,13 +278,21 @@ export default async function PaginaFinanzas({
         ))}
       </ControlSegmentado>
 
-      <AccionesFinanzas clientes={clientes ?? []} categorias={categorias ?? []} />
+      <TesoreriaCuentas cuentas={cuentasConSaldo} />
 
-      {vista !== "egresos" && <PresupuestosPendientes pendientes={pendientes} />}
+      <AccionesFinanzas clientes={clientes ?? []} categorias={categorias ?? []} cuentas={cuentas} />
+
+      {vista !== "egresos" && <PresupuestosPendientes pendientes={pendientes} cuentas={cuentas} />}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-marino">Movimientos</h2>
-        <MovimientosLista movimientos={movimientos} categorias={categorias ?? []} vista={vista} error={errorMovimientos} />
+        <MovimientosLista
+          movimientos={movimientos}
+          categorias={categorias ?? []}
+          cuentas={cuentas}
+          vista={vista}
+          error={errorMovimientos}
+        />
       </section>
     </div>
   );

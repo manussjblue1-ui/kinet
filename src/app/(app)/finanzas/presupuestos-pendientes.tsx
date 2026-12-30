@@ -17,7 +17,18 @@ export interface PresupuestoPendiente {
   servicioExistenteId: string | null;
 }
 
-export function PresupuestosPendientes({ pendientes }: { pendientes: PresupuestoPendiente[] }) {
+export interface CuentaOpcionPendiente {
+  id: string;
+  nombre: string;
+}
+
+export function PresupuestosPendientes({
+  pendientes,
+  cuentas = [],
+}: {
+  pendientes: PresupuestoPendiente[];
+  cuentas?: CuentaOpcionPendiente[];
+}) {
   const router = useRouter();
   const [abierto, setAbierto] = useState<string | null>(null);
 
@@ -32,6 +43,7 @@ export function PresupuestosPendientes({ pendientes }: { pendientes: Presupuesto
             <li key={p.cotizacionId}>
               <ConfirmarCobroForm
                 pendiente={p}
+                cuentas={cuentas}
                 onListo={() => {
                   setAbierto(null);
                   router.refresh();
@@ -67,10 +79,12 @@ export function PresupuestosPendientes({ pendientes }: { pendientes: Presupuesto
 
 function ConfirmarCobroForm({
   pendiente,
+  cuentas,
   onListo,
   onCancelar,
 }: {
   pendiente: PresupuestoPendiente;
+  cuentas: CuentaOpcionPendiente[];
   onListo: () => void;
   onCancelar: () => void;
 }) {
@@ -88,6 +102,7 @@ function ConfirmarCobroForm({
       fecha: formData.get("fecha"),
       medio: formData.get("medio") ?? "",
       nroFactura: formData.get("nroFactura") ?? "",
+      cuentaId: (formData.get("cuentaId") as string) || undefined,
     });
     if (!parseo.success) {
       setError(parseo.error.issues[0]?.message ?? "Datos inválidos");
@@ -126,6 +141,7 @@ function ConfirmarCobroForm({
       fecha: parseo.data.fecha,
       medio: parseo.data.medio || null,
       nro_factura: parseo.data.nroFactura || null,
+      cuenta_id: parseo.data.cuentaId ?? null,
     });
     setEnviando(false);
 
@@ -165,6 +181,17 @@ function ConfirmarCobroForm({
         <input name="medio" placeholder="Medio (efectivo, transferencia...)" className="h-10 rounded-lg border border-slate-200 px-2 text-sm" />
         <input name="nroFactura" placeholder="N° de factura" className="h-10 rounded-lg border border-slate-200 px-2 text-sm" />
       </div>
+
+      {cuentas.length > 0 && (
+        <select name="cuentaId" className="h-10 w-full rounded-lg border border-slate-200 px-2 text-sm">
+          <option value="">¿A qué cuenta va? (opcional)</option>
+          {cuentas.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      )}
 
       {error && (
         <p role="alert" className="text-xs text-red-600">
