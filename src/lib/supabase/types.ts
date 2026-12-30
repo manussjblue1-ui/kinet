@@ -161,6 +161,7 @@ export type Database = {
           enviada_en: string | null;
           creado_por: string | null;
           creado_en: string;
+          actualizado_por: string | null;
           actualizado_en: string;
         };
         Insert: Partial<Database["public"]["Tables"]["cotizaciones"]["Row"]> & { cliente_id: string };
@@ -286,6 +287,8 @@ export type Database = {
           saldo_inicial_gs: number;
           orden: number;
           creado_en: string;
+          actualizado_por: string | null;
+          actualizado_en: string;
         };
         Insert: Partial<Database["public"]["Tables"]["cuentas"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["cuentas"]["Row"]>;

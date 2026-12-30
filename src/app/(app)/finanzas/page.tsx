@@ -89,7 +89,7 @@ export default async function PaginaFinanzas({
       : Promise.resolve({ data: [], error: null }),
     supabase.from("categorias_egreso").select("id, tipo, nombre").eq("activo", true).order("nombre"),
     supabase.from("clientes").select("id, nombre").eq("activo", true).order("nombre").limit(500),
-    supabase.from("cuentas").select("id, nombre, diseno, saldo_inicial_gs").order("orden"),
+    supabase.from("cuentas").select("id, nombre, diseno, saldo_inicial_gs, actualizado_por, actualizado_en").order("orden"),
   ]);
   const errorMovimientos = Boolean(errorCobros || errorEgresos);
   const cuentas = (cuentasFilas ?? []).map((c) => ({ id: c.id, nombre: c.nombre }));
@@ -114,12 +114,19 @@ export default async function PaginaFinanzas({
     saldoPorCuenta.set(e.cuenta_id!, (saldoPorCuenta.get(e.cuenta_id!) ?? 0) - e.monto_gs);
   }
 
+  const idsPerfilCuentas = [...new Set((cuentasFilas ?? []).map((c) => c.actualizado_por).filter((id): id is string => !!id))];
+  const { data: perfilesCuentas } =
+    idsPerfilCuentas.length > 0 ? await supabase.from("perfiles").select("id, nombre").in("id", idsPerfilCuentas) : { data: [] };
+  const mapaPerfilCuenta = new Map((perfilesCuentas ?? []).map((p) => [p.id, p.nombre]));
+
   const cuentasConSaldo: CuentaConSaldo[] = (cuentasFilas ?? []).map((c) => ({
     id: c.id,
     nombre: c.nombre,
     diseno: c.diseno,
     saldoInicialGs: c.saldo_inicial_gs,
     saldoGs: c.saldo_inicial_gs + (saldoPorCuenta.get(c.id) ?? 0),
+    actualizadoPorNombre: c.actualizado_por ? (mapaPerfilCuenta.get(c.actualizado_por) ?? null) : null,
+    actualizadoEn: c.actualizado_en,
   }));
 
   const idsServicio = [

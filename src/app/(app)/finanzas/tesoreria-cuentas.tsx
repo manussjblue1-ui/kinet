@@ -12,6 +12,12 @@ export interface CuentaConSaldo {
   diseno: "azul" | "continental";
   saldoInicialGs: number;
   saldoGs: number;
+  actualizadoPorNombre: string | null;
+  actualizadoEn: string;
+}
+
+function formatearFechaHora(iso: string): string {
+  return new Date(iso).toLocaleString("es-PY", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 const ESTILO_DISENO: Record<CuentaConSaldo["diseno"], { fondo: string; acento: string }> = {
@@ -210,16 +216,23 @@ export function TesoreriaCuentas({ cuentas }: { cuentas: CuentaConSaldo[] }) {
       {editandoId === cuentaActiva.id ? (
         <FormularioEditarCuenta cuenta={cuentaActiva} onListo={() => setEditandoId(null)} onCancelar={() => setEditandoId(null)} />
       ) : (
-        <button
-          type="button"
-          onClick={() => setEditandoId(cuentaActiva.id)}
-          className="flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-marino hover:underline"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
-            <path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-          </svg>
-          Editar {cuentaActiva.nombre}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setEditandoId(cuentaActiva.id)}
+            className="flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-marino hover:underline"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+              <path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            Editar {cuentaActiva.nombre}
+          </button>
+          {cuentaActiva.actualizadoPorNombre && (
+            <p className="text-[11px] text-texto-secundario">
+              Últ. modificación: {cuentaActiva.actualizadoPorNombre} · {formatearFechaHora(cuentaActiva.actualizadoEn)}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
